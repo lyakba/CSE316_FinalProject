@@ -1,19 +1,32 @@
 <!DOCTYPE html>
 <html lang = "en">
     <head>
+        
+            ReSky  |  Interactive booking prototype
+        <!-- required for the reset arrow -->
         <meta charset = "UTF-8">
+
+        <!-- adaptive viewport -->
         <meta name = "viewport" content = "width=device-width, initial-scale=1.0">
 
+        <!-- text that is displayed in the browser tab -->
         <title>
             ReSky  |  Interactive booking prototype
         </title>
 
+        <!-- control of colors, fonts,spacing and layout -->
         <link rel = "stylesheet" href = "styles.css">
+
+        <!-- interactive screen -->
         <script src = "app.js" defer></script>
     </head>
 
     <body>
+
+        <!-- main page content -->
         <div class = "wrap">
+
+            <!-- Top header-->
             <header class = "mast">
                 <b class = "logo">ReSky</b>
 
@@ -21,12 +34,17 @@
                     Interactive booking prototype
                 </span>
 
+                <!-- restores demo's initial state -->
+
                 <button class = "chip edition" data-action = "reset">
                     Reset demo ↺
                 </button>
             </header>
 
+            <!-- Main content -->
             <main>
+
+                <!-- Introductory text and description -->
                 <div class = "title">
                     <h1>
                         Booking a round trip
@@ -38,33 +56,59 @@
                     </p>
                 </div>
 
+                <!--
+                    app.js inserts the five screen navigation buttons here:
+                    flights, seats, purchase, cancellation and architecture.
+                -->
+
                 <nav class = "tabs" aria-label = "Review screens"></nav>
 
+                <!--
+                    CSS places the screen preview and explanatory sidebar
+                    next to each other on wide screens.
+                -->
+
                 <div class = "layout">
+
+                    <!-- White panel containing the booking application preview. -->
                     <article class = "frame" aria-label = "Screen preview">
+
+                        <!-- Navigation bar inside the application preview. -->
                         <header class = "appbar">
                             <b class = "logo">ReSky</b>
 
+                            <!-- Opens the flight search screen -->
                             <button class = "navlink active" data-action = "page-0">
                                 Flights
                             </button>
 
+                             <!-- Opens a simulated booking after purchase  -->
                             <button class = "navlink" data-action = "bookings">
                                 My bookings
                             </button>
 
+                            <!-- Visual label identifying the application as a demo -->
                             <span class = "badge">
                                 Demo
                             </span>
                         </header>
 
+                        <!--
+                            app.js inserts the selected screen here
+                            aria-live lets screen readers announce content changes
+                        -->
                         <div id = "view" aria-live = "polite"></div>
                     </article>
 
+                    <!--
+                        app.js inserts the current screen's explanation,
+                        requirement references and behavior notes here
+                    -->
                     <aside class = "side"></aside>
                 </div>
             </main>
 
+            <!-- Bottom note explaining the demo and crediting the photograph -->
             <footer>
                 Interactive design sample with fictional fares.
                 Browser-only prototype. No real reservations or payments are made.
