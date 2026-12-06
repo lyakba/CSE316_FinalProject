@@ -74,8 +74,9 @@ small,
 
 /* Main container: limit its width and add responsive side spacing. */
 .wrap {
+    width: 100%;
     max-width: 1310px;
-    margin: auto;
+    margin: 0 auto;
     padding: 0 4vw;
 }
 
