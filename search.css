@@ -9,3 +9,36 @@ fieldset{border:0;margin:0;padding:0}fieldset label{display:inline-block;margin:
 aside{border-top:3px solid var(--blue);padding:16px 0}.fields :focus-visible{outline:3px solid var(--blue)}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.fields{gap:12px}.mast{gap:10px}}
 @media(max-width:480px){.fields{grid-template-columns:1fr}.flight{flex-wrap:wrap}.mast span{font-size:12px}}
+
+/* Keep the title over the open sky and the aircraft visible on the right. */
+.title {
+  margin-top: 18px;
+  min-height: clamp(210px, 28vw, 360px);
+  padding: clamp(20px, 4vw, 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: white;
+  background: linear-gradient(90deg, rgba(9,29,50,.76), transparent 72%),
+              url('./assets/coastal-flight.png') center 48% / cover no-repeat;
+}
+.title p { color: white; margin-bottom: 0; }
+@media (max-width: 600px) {
+  .title {
+    background-position: center, 75% center;
+    background-image: linear-gradient(0deg, rgba(9,29,50,.84), transparent 76%),
+                      url('./assets/coastal-flight.png');
+  }
+}
+
+/* Flight-search page colors and wordmark. */
+:root { --paper: #edf5fb; }
+.mast { height: clamp(70px, 7vw, 86px); border-color: #bed3e3; }
+.mast .logo {
+  color: #123654;
+  font-size: clamp(40px, 5vw, 60px);
+  line-height: 1;
+  letter-spacing: .025em;
+  transform: scaleX(1.12);
+  transform-origin: left center;
+}

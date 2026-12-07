@@ -25,7 +25,7 @@ function Search(){
     const rows=inventory(clock), outbound=matches(rows,from,to,out,+count);
     show({outbound,out,back,returns:trip==='round'?[...new Set(to==='ALL'?outbound.map(f=>f.to):[to])].map(code=>({code,rows:matches(rows,code,from,back,+count)})):[]});
   }
-  return <div className="wrap"><header className="mast"><b className="logo">ReSky</b><span>Flight reservations</span><small className="edition">Team 7 / Demo</small></header>
+  return <div className="wrap"><header className="mast"><b className="logo">ReSky</b><small className="edition">Team 7 / Demo</small></header>
     <main><div className="title"><h1>Find flights</h1><p>Explore one-way and round-trip economy fares.</p></div>
     <div className="layout"><div className="frame searchpanel"><form onSubmit={submit} onChange={()=>{show(null);warn('')}}>
     <fieldset><legend>Trip type</legend>{[['round','Round trip'],['one','One way']].map(([v,label])=><label key={v}><input type="radio" name="trip" checked={trip===v} onChange={()=>setTrip(v)}/> {label}</label>)}</fieldset>
