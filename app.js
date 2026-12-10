@@ -1,4 +1,5 @@
-const screens = [
+// Screen descriptions used by the booking prototype.
+export const screens = [
     {
         id: "search",
         name: "Find flights",
@@ -7,4 +8,4 @@ const screens = [
         requirements: "F01-F03",
         behavior: "Choose a flight → choose a seat → review"
     }
-]
+];
