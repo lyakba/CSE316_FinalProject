@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { screens } from './app.js';
-import { dateAt, inventory, matches } from './inventory.js';
+import { dateAt } from './inventory.js';
+import { searchFlightLeg } from './flightApi.js';
 import { filterByPrice } from './priceFilter.js';
 
 const airports = {
@@ -36,7 +37,7 @@ function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy
     if (sortBy === "price") {
       return first.fare - second.fare;
     }
-    return first.start.localeCompare(second.start);
+    return Date.parse(first.departureAt) - Date.parse(second.departureAt);
   });
 
   return (
@@ -49,15 +50,15 @@ function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy
         </p>
       )}
       {sortedFlights.map((flight) => {
-        const isSelected = selected?.number === flight.number;
+        const isSelected = selected?.id === flight.id;
         // A flight stays visible even if the group cannot fit on it.
         const hasEnoughSeats = flight.seats >= passengerCount;
         return (
-          <article className="flight" key={flight.number}>
+          <article className="flight" key={flight.id}>
             <div>
               <strong>{flight.from} → {flight.to}</strong>
-              <p>{flight.start} {zone(flight.from)} – {flight.end} {zone(flight.to)} · 150 min</p>
-              <small>{flight.number} · Boeing 737-800 · Economy</small>
+              <p>{flight.start} {zone(flight.from)} – {flight.end} {zone(flight.to)} · {flight.duration} min</p>
+              <small>{flight.number} · {flight.aircraft} · Economy</small>
             </div>
             <div>
               <strong>{money(flight.fare)}</strong>
@@ -92,6 +93,8 @@ function Search() {
   const [returnDate, setReturnDate] = useState(dateAt(10, clock));
   const [passengers, setPassengers] = useState('2');
   const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const requestVersion = useRef(0);
   const [error, setError] = useState('');
   const [sortBy, setSortBy] = useState('departure');
   const [minimumPrice, setMinimumPrice] = useState('');
@@ -101,41 +104,81 @@ function Search() {
 
   // A changed search invalidates both the old results and selected itinerary.
   function clearSearch() {
+    // Invalidate any response that belongs to previous form values.
+    requestVersion.current += 1;
+    setLoading(false);
     setResults(null);
     setError('');
     setOutboundFlight(null);
     setReturnFlight(null);
   }
 
-  function submitSearch(event) {
+  async function submitSearch(event) {
     event.preventDefault();
     if (from === to) {
       setError('Choose a destination different from your departure airport.');
       return;
     }
 
-    // The demo currently filters local fixtures. The backend will own inventory later.
-    const flights = inventory(clock);
-    const outbound = matches(flights, from, to, outboundDate, Number(passengers));
-    const destinations = to === 'ALL'
-      ? [...new Set(outbound.map((flight) => flight.to))]
-      : [to];
-    const returns = trip === 'round'
-      ? destinations.map((code) => ({
-          code,
-          rows: matches(flights, code, from, returnDate, Number(passengers)),
-        }))
-      : [];
-
+    const version = ++requestVersion.current;
+    setLoading(true);
+    setError('');
+    setResults(null);
     setOutboundFlight(null);
     setReturnFlight(null);
-    setResults({ outbound, returns, outboundDate, returnDate });
+
+    try {
+      const outboundRequest = searchFlightLeg({
+        origin: from, destination: to, date: outboundDate, passengers,
+      });
+      // The search endpoint accepts one direction per request.
+      const returnRequest = trip === 'round' && to !== 'ALL'
+        ? searchFlightLeg({
+            origin: to, destination: from, date: returnDate, passengers,
+          })
+        : Promise.resolve(null);
+      const [outbound, returnRows] = await Promise.all([outboundRequest, returnRequest]);
+      if (version !== requestVersion.current) return;
+
+      setResults({
+        outbound,
+        returns: returnRows === null ? [] : [{ code: to, rows: returnRows }],
+        outboundDate,
+        returnDate,
+      });
+    } catch (requestError) {
+      if (version === requestVersion.current) {
+        setError(requestError.message || 'Flight search is temporarily unavailable.');
+      }
+    } finally {
+      if (version === requestVersion.current) setLoading(false);
+    }
   }
 
-  function selectOutbound(flight) {
+  async function selectOutbound(flight) {
     setOutboundFlight(flight);
-    // A different destination can require a different return flight.
     setReturnFlight(null);
+    setError('');
+
+    // All Regions requires the selected outbound destination for the return request.
+    if (trip !== 'round' || to !== 'ALL') return;
+    const version = ++requestVersion.current;
+    setLoading(true);
+    try {
+      const rows = await searchFlightLeg({
+        origin: flight.to, destination: from, date: returnDate, passengers,
+      });
+      if (version !== requestVersion.current) return;
+      setResults((previous) => previous
+        ? { ...previous, returns: [{ code: flight.to, rows }] }
+        : previous);
+    } catch (requestError) {
+      if (version === requestVersion.current) {
+        setError(requestError.message || 'Return flight search is temporarily unavailable.');
+      }
+    } finally {
+      if (version === requestVersion.current) setLoading(false);
+    }
   }
 
   // A specific destination can show its return flights immediately.
@@ -192,7 +235,8 @@ function Search() {
           </label>
         </div>
         {error && <p role="alert">{error}</p>}
-        <button className="action">Search flights</button>
+        <button className="action" disabled={loading}>Search flights</button>
+        {loading && <p role="status">Searching flights…</p>}
       </form>
 
       {/* Results are announced when a search or selection changes. */}
