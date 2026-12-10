@@ -106,3 +106,33 @@ footer { padding-bottom: 24px; color: var(--sub); font-size: 13px; }
   border: 1px solid var(--line);
   font: inherit;
 }
+
+/* Keep itinerary errors visible while travelers review the flight list. */
+.itinerary-alert {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  z-index: 100;
+  width: min(520px, calc(100% - 32px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  color: #fff;
+  background: #a3212e;
+  border: 2px solid #741823;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.itinerary-alert p {
+  margin: 4px 0 0;
+}
+
+.itinerary-alert button {
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+}

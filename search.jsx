@@ -4,6 +4,7 @@ import { screens } from './app.js';
 import { dateAt } from './inventory.js';
 import { searchFlightLeg } from './flightApi.js';
 import { filterByPrice } from './priceFilter.js';
+import { isReturnAfterArrival } from './itinerary.js';
 
 const airports = {
   ICN: 'Seoul Incheon',
@@ -101,6 +102,7 @@ function Search() {
   const [maximumPrice, setMaximumPrice] = useState('');
   const [outboundFlight, setOutboundFlight] = useState(null);
   const [returnFlight, setReturnFlight] = useState(null);
+  const [itineraryError, setItineraryError] = useState('');
 
   // A changed search invalidates both the old results and selected itinerary.
   function clearSearch() {
@@ -109,6 +111,7 @@ function Search() {
     setLoading(false);
     setResults(null);
     setError('');
+    setItineraryError('');
     setOutboundFlight(null);
     setReturnFlight(null);
   }
@@ -123,6 +126,7 @@ function Search() {
     const version = ++requestVersion.current;
     setLoading(true);
     setError('');
+    setItineraryError('');
     setResults(null);
     setOutboundFlight(null);
     setReturnFlight(null);
@@ -159,6 +163,7 @@ function Search() {
     setOutboundFlight(flight);
     setReturnFlight(null);
     setError('');
+    setItineraryError('');
 
     // All Regions requires the selected outbound destination for the return request.
     if (trip !== 'round' || to !== 'ALL') return;
@@ -179,6 +184,21 @@ function Search() {
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
+  }
+
+  function selectReturn(flight) {
+    // Compare full timestamps, not just calendar dates or display times.
+    if (!outboundFlight) {
+      setItineraryError('Select an outbound flight first.');
+      return;
+    }
+    if (!isReturnAfterArrival(outboundFlight, flight)) {
+      setReturnFlight(null);
+      setItineraryError('The return flight must depart after the outbound flight arrives.');
+      return;
+    }
+    setItineraryError('');
+    setReturnFlight(flight);
   }
 
   // A specific destination can show its return flights immediately.
@@ -272,8 +292,23 @@ function Search() {
             {!priceRangeInvalid && matchingReturns.map((route) => (
               <Results key={route.code} title={'Return from ' + route.code}
                 rows={filterByPrice(route.rows, minimumPrice, maximumPrice)} date={results.returnDate}
-                selected={returnFlight} onSelect={setReturnFlight} passengerCount={Number(passengers)} sortBy={sortBy} />
+                selected={returnFlight} onSelect={selectReturn} passengerCount={Number(passengers)} sortBy={sortBy} />
             ))}
+            {itineraryError && (
+              <div className="itinerary-alert" role="alert">
+                <div>
+                  <strong>Check your flights</strong>
+                  <p>{itineraryError}</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Dismiss warning"
+                  onClick={() => setItineraryError('')}
+                >
+                  ×
+                </button>
+              </div>
+            )}
             {outboundFlight && (
               <section className="itinerary" aria-label="Selected flights">
                 <h3>Selected flights</h3>
