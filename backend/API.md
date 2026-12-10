@@ -236,3 +236,22 @@ Manual checks passed for:
 
 These are manual checks, not an automated test suite.
 
+## Insufficient seat availability
+
+Matching flights remain visible even when availableSeats is less
+than the requested passenger count, including zero available seats.
+
+The frontend must disable selection when:
+availableSeats < passengers
+
+The backend must revalidate availability when creating a hold or booking.
+Hold and booking endpoints are not implemented yet.
+
+Manual API check passed:
+- Temporarily reduced RS101 inventory to one seat.
+- Searched for two passengers.
+- Confirmed RS101 remained in results with availableSeats: 1.
+- Restored and verified all 180 inventory seats.
+
+Frontend disabled-selection behavior still needs integration testing.
+

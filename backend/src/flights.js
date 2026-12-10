@@ -120,7 +120,6 @@ flightsRouter.get('/', async (req, res) => {
          AND f.departure_at_utc < ?
          AND f.departure_at_utc > UTC_TIMESTAMP()
          AND f.status = 'scheduled'
-       HAVING availableSeats >= ?
        ORDER BY f.departure_at_utc, f.id`,
       [
         origin,
@@ -128,7 +127,6 @@ flightsRouter.get('/', async (req, res) => {
         destination,
         sqlDate(start),
         sqlDate(start + 86400000),
-        Number(passengers),
       ]
     );
 
