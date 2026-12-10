@@ -117,9 +117,14 @@ function Search() {
     setReturnFlight(null);
   }
 
-  const matchingReturns = results?.returns.filter(
-    (route) => route.code === outboundFlight?.to
-  ) ?? [];
+  // A specific destination can show its return flights immediately.
+  // For All Regions, wait until an outbound destination is chosen.
+  const matchingReturns = results?.returns.filter((route) => {
+    if (outboundFlight) {
+      return route.code === outboundFlight.to;
+    }
+    return to !== 'ALL' && route.code === to;
+  }) ?? [];
   const itineraryComplete = outboundFlight && (trip === 'one' || returnFlight);
   const total = itineraryComplete
     ? (outboundFlight.fare + (returnFlight?.fare ?? 0)) * Number(passengers)
