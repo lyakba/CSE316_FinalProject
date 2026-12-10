@@ -29,13 +29,15 @@ function Airport({ label, value, onChange, all = false }) {
 }
 
 // Render the matching flights and let the traveler select one for this leg.
-function Results({ title, rows, date, selected, onSelect }) {
+function Results({ title, rows, date, selected, onSelect, passengerCount }) {
   return (
     <section>
       <h3>{title} · {date}</h3>
       {rows.length === 0 && <p>No flights match these criteria.</p>}
       {rows.map((flight) => {
         const isSelected = selected?.number === flight.number;
+        // Keep the flight visible but prevent selection if the group will not fit.
+        const hasEnoughSeats = flight.seats >= passengerCount;
         return (
           <article className="flight" key={flight.number}>
             <div>
@@ -47,11 +49,13 @@ function Results({ title, rows, date, selected, onSelect }) {
               <strong>{money(flight.fare)}</strong>
               <p>per passenger</p>
               <small>{flight.seats} seats available</small>
+              {!hasEnoughSeats && <p>Not enough seats for this group</p>}
               <br />
               <button
                 type="button"
                 className={isSelected ? 'action selected-flight' : 'ghost'}
                 aria-pressed={isSelected}
+                disabled={!hasEnoughSeats}
                 onClick={() => onSelect(flight)}
               >
                 {isSelected ? 'Selected' : 'Select'}
@@ -172,11 +176,11 @@ function Search() {
           <>
             <h2>Flight results</h2>
             <Results title="Outbound" rows={results.outbound} date={results.outboundDate}
-              selected={outboundFlight} onSelect={selectOutbound} />
+              selected={outboundFlight} onSelect={selectOutbound} passengerCount={Number(passengers)} />
             {matchingReturns.map((route) => (
               <Results key={route.code} title={'Return from ' + route.code}
                 rows={route.rows} date={results.returnDate}
-                selected={returnFlight} onSelect={setReturnFlight} />
+                selected={returnFlight} onSelect={setReturnFlight} passengerCount={Number(passengers)} />
             ))}
             {outboundFlight && (
               <section className="itinerary" aria-label="Selected flights">
