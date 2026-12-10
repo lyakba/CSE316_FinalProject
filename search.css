@@ -79,3 +79,30 @@ footer { padding-bottom: 24px; color: var(--sub); font-size: 13px; }
   font-weight: 800;
   letter-spacing: .025em;
 }
+
+/* Keep the sorting control labeled and keyboard accessible. */
+.sort-control { display: block; margin: 12px 0; font-weight: bold; }
+.sort-control select { margin-left: 10px; padding: 8px; font: inherit; }
+
+/* Price inputs filter the displayed per-passenger fares in Korean won. */
+.price-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.price-filter label {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.price-filter input {
+  width: 150px;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  font: inherit;
+}

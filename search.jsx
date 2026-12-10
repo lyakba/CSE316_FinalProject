@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { screens } from './app.js';
 import { dateAt, inventory, matches } from './inventory.js';
+import { filterByPrice } from './priceFilter.js';
 
 const airports = {
   ICN: 'Seoul Incheon',
@@ -29,14 +30,27 @@ function Airport({ label, value, onChange, all = false }) {
 }
 
 // Render the matching flights and let the traveler select one for this leg.
-function Results({ title, rows, date, selected, onSelect, passengerCount }) {
+function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy }) {
+  // Sort a copy so the stored search results remain unchanged.
+  const sortedFlights = [...rows].sort((first, second) => {
+    if (sortBy === "price") {
+      return first.fare - second.fare;
+    }
+    return first.start.localeCompare(second.start);
+  });
+
   return (
     <section>
       <h3>{title} · {date}</h3>
-      {rows.length === 0 && <p>No flights match these criteria.</p>}
-      {rows.map((flight) => {
+      {rows.length === 0 && (
+        <p>
+          No flights match these criteria. Try changing the price range.
+          {title === "Outbound" && " Try All Regions as your destination."}
+        </p>
+      )}
+      {sortedFlights.map((flight) => {
         const isSelected = selected?.number === flight.number;
-        // Keep the flight visible but prevent selection if the group will not fit.
+        // A flight stays visible even if the group cannot fit on it.
         const hasEnoughSeats = flight.seats >= passengerCount;
         return (
           <article className="flight" key={flight.number}>
@@ -79,6 +93,9 @@ function Search() {
   const [passengers, setPassengers] = useState('2');
   const [results, setResults] = useState(null);
   const [error, setError] = useState('');
+  const [sortBy, setSortBy] = useState('departure');
+  const [minimumPrice, setMinimumPrice] = useState('');
+  const [maximumPrice, setMaximumPrice] = useState('');
   const [outboundFlight, setOutboundFlight] = useState(null);
   const [returnFlight, setReturnFlight] = useState(null);
 
@@ -127,8 +144,16 @@ function Search() {
     if (outboundFlight) {
       return route.code === outboundFlight.to;
     }
-    return to !== 'ALL' && route.code === to;
+    return to !== "ALL" && route.code === to;
   }) ?? [];
+  // Empty price limits are allowed. Invalid or reversed ranges are not.
+  const isValidPrice = (value) =>
+    value === '' || (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)));
+  const priceRangeInvalid =
+    !isValidPrice(minimumPrice) ||
+    !isValidPrice(maximumPrice) ||
+    (minimumPrice !== '' && maximumPrice !== '' && Number(minimumPrice) > Number(maximumPrice));
+
   const itineraryComplete = outboundFlight && (trip === 'one' || returnFlight);
   const total = itineraryComplete
     ? (outboundFlight.fare + (returnFlight?.fare ?? 0)) * Number(passengers)
@@ -175,12 +200,35 @@ function Search() {
         {results && (
           <>
             <h2>Flight results</h2>
-            <Results title="Outbound" rows={results.outbound} date={results.outboundDate}
-              selected={outboundFlight} onSelect={selectOutbound} passengerCount={Number(passengers)} />
-            {matchingReturns.map((route) => (
+            <label className="sort-control">
+              Sort flights
+              <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                <option value="departure">Departure time</option>
+                <option value="price">Lowest price</option>
+              </select>
+            </label>
+            <fieldset className="price-filter">
+              <legend>Price per passenger (KRW)</legend>
+              <label>
+                Minimum
+                <input type="number" min="0" step="1" value={minimumPrice}
+                  onChange={(event) => setMinimumPrice(event.target.value)} />
+              </label>
+              <label>
+                Maximum
+                <input type="number" min="0" step="1" value={maximumPrice}
+                  onChange={(event) => setMaximumPrice(event.target.value)} />
+              </label>
+            </fieldset>
+            {priceRangeInvalid && (
+              <p role="alert">Enter whole, non-negative prices. The minimum cannot exceed the maximum.</p>
+            )}
+            {!priceRangeInvalid && <Results title="Outbound" rows={filterByPrice(results.outbound, minimumPrice, maximumPrice)} date={results.outboundDate}
+              selected={outboundFlight} onSelect={selectOutbound} passengerCount={Number(passengers)} sortBy={sortBy} />}
+            {!priceRangeInvalid && matchingReturns.map((route) => (
               <Results key={route.code} title={'Return from ' + route.code}
-                rows={route.rows} date={results.returnDate}
-                selected={returnFlight} onSelect={setReturnFlight} passengerCount={Number(passengers)} />
+                rows={filterByPrice(route.rows, minimumPrice, maximumPrice)} date={results.returnDate}
+                selected={returnFlight} onSelect={setReturnFlight} passengerCount={Number(passengers)} sortBy={sortBy} />
             ))}
             {outboundFlight && (
               <section className="itinerary" aria-label="Selected flights">

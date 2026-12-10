@@ -11,7 +11,7 @@ export function inventory(now) {
   ].map(([number,from,to,offset,start,end,fare,seats]) =>
     ({number,from,to,date:dateAt(offset,now),start,end,fare,seats}));
 }
-// Keep matching flights visible even when the requested group cannot select them.
+// Return matching future flights even when the group cannot select them.
 export function matches(rows,from,to,date,count,now=Date.now()) {
   return rows.filter(f=>f.from===from && (to==='ALL'||f.to===to) && f.date===date &&
     Date.parse(f.date+'T'+f.start+':00+09:00')>now);
