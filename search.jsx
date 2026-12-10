@@ -6,6 +6,11 @@ import { searchFlightLeg } from './flightApi.js';
 import { filterByPrice } from './priceFilter.js';
 import { isReturnAfterArrival } from './itinerary.js';
 
+import PassengerDetails from './PassengerDetails.jsx';
+
+// Preview the post-login form locally until authentication is integrated.
+const previewEnabled = import.meta.env.DEV && new URLSearchParams(location.search).has('passengerPreview');
+
 const airports = {
   ICN: 'Seoul Incheon',
   NRT: 'Tokyo Narita',
@@ -87,6 +92,7 @@ function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy
 function Search() {
   // Keep the demo schedule stable while this page is open.
   const [clock] = useState(() => Date.now());
+  const [showPassengers, setShowPassengers] = useState(false);
   const [trip, setTrip] = useState('round');
   const [from, setFrom] = useState('ICN');
   const [to, setTo] = useState('NRT');
@@ -222,6 +228,13 @@ function Search() {
     ? (outboundFlight.fare + (returnFlight?.fare ?? 0)) * Number(passengers)
     : null;
 
+  if (showPassengers && itineraryComplete) {
+    const flights = [{ flight: outboundFlight, date: results.outboundDate }];
+    if (returnFlight) flights.push({ flight: returnFlight, date: results.returnDate });
+    return <PassengerDetails flights={flights} count={Number(passengers)} total={money(total)}
+      onBack={() => setShowPassengers(false)} />;
+  }
+
   return (
     <div className="searchpanel">
       <form id="search" onSubmit={submitSearch} onChange={clearSearch}>
@@ -320,6 +333,12 @@ function Search() {
                 )}
                 {itineraryComplete && (
                   <p>Flight total for {passengers} {Number(passengers) === 1 ? 'passenger' : 'passengers'}: <strong>{money(total)}</strong></p>
+                )}
+                {previewEnabled && itineraryComplete && (
+                  <p><button className="action" onClick={() => {
+                    setShowPassengers(true);
+                    window.scrollTo(0, 0);
+                  }}>Preview passenger details</button></p>
                 )}
                 <small>Selection is temporary. No seats are reserved yet.</small>
               </section>
