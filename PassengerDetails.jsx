@@ -1,18 +1,27 @@
 import React, { useState } from 'react';
 import './passenger.css';
+import SeatSelection from './SeatSelection.jsx';
 
 export default function PassengerDetails({ flights, count, total, onBack }) {
   const [checked, setChecked] = useState(false);
-  const [complete, setComplete] = useState(false);
+  const [step, setStep] = useState('details');
+  const [names, setNames] = useState([]);
+  const [email, setEmail] = useState('');
 
   function validate(event) {
     event.preventDefault();
     setChecked(true);
-    setComplete(event.currentTarget.checkValidity());
+    if (!event.currentTarget.checkValidity()) return;
+    const data = new FormData(event.currentTarget);
+    setNames(data.getAll('traveler').map(name => name.trim()));
+    setEmail(data.get('email'));
+    setStep('seats');
+    window.scrollTo(0, 0);
   }
 
   return (
-    <section className="passenger-page">
+    <>
+    <section className="passenger-page" hidden={step !== 'details'}>
       <button className="ghost" onClick={onBack}>Back to flight selection</button>
       <h1>Passenger details</h1>
       <p>{flights[0].flight.from} → {flights[0].flight.to} · {flights.length === 2 ? 'Round trip' : 'One way'} · {count} {count === 1 ? 'passenger' : 'passengers'}</p>
@@ -28,25 +37,29 @@ export default function PassengerDetails({ flights, count, total, onBack }) {
           ))}
           <h2>Traveler information</h2>
           <form className={checked ? 'passenger-form checked' : 'passenger-form'} noValidate
-            onSubmit={validate} onChange={() => setComplete(false)}>
+            onSubmit={validate}>
             {Array.from({ length: count }, (_, index) => (
               <label key={index}>Passenger {index + 1} name
-                <input required pattern=".*\S.*" autoComplete={'section-traveler' + index + ' name'}
+                <input name="traveler" required pattern=".*\S.*" autoComplete={'section-traveler' + index + ' name'}
                   aria-describedby={'name-error-' + index} />
                 <small id={'name-error-' + index}>Enter this passenger’s name.</small>
               </label>
             ))}
             <label>Booking contact email
-              <input type="email" required autoComplete="email" aria-describedby="email-error" />
+              <input name="email" type="email" required autoComplete="email" aria-describedby="email-error" />
               <small id="email-error">Enter a valid contact email.</small>
             </label>
-            <button className="action">Check passenger details</button>
-            {complete && <p role="status">Passenger details are complete.</p>}
+            <button className="action">Continue to seat selection</button>
           </form>
         </div>
         <aside className="fare-summary"><h2>Estimated total</h2><strong>{total}</strong>
           <p>Flight fare for all selected passengers.</p></aside>
       </div>
     </section>
+    {names.length > 0 && <div hidden={step !== 'seats'}>
+      <SeatSelection flights={flights} names={names} email={email} total={total}
+        onBack={() => setStep('details')} />
+    </div>}
+    </>
   );
 }
