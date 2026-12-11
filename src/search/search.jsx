@@ -293,14 +293,18 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
       <form id="search" noValidate onSubmit={submitSearch} onChange={clearSearch}>
         <fieldset>
           <legend>Trip type</legend>
-          <label>
-            <input type="radio" name="trip" checked={trip === 'round'} onChange={() => setTrip('round')} />
-            {' '}Round trip
-          </label>
-          <label>
-            <input type="radio" name="trip" checked={trip === 'one'} onChange={() => setTrip('one')} />
-            {' '}One way
-          </label>
+          <div className="trip-options">
+            <label className="trip-option">
+              <input type="radio" name="trip" value="round" checked={trip === 'round'}
+                onChange={() => setTrip('round')} />
+              <span>Round trip</span>
+            </label>
+            <label className="trip-option">
+              <input type="radio" name="trip" value="one" checked={trip === 'one'}
+                onChange={() => setTrip('one')} />
+              <span>One way</span>
+            </label>
+          </div>
         </fieldset>
         <div className="fields">
           <Airport label="From" value={from} onChange={setFrom} />
