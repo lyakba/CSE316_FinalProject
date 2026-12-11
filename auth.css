@@ -17,6 +17,8 @@ main:has(.auth-page) .title,
 .auth-field input { width: 100%; padding: 11px; border: 1px solid #97afc4; border-radius: 5px; font: inherit; }
 .auth-field input[aria-invalid="true"] { border-color: #8a1728; }
 .auth-field [role="alert"], .auth-message { color: #8a1728; }
-.auth-message { margin: 0; }
+.auth-message, .auth-progress { margin: 0; }
+.auth-page button:disabled { opacity: 0.65; }
+.auth-demo { margin-bottom: 0; overflow-wrap: anywhere; }
 .auth-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 #booking-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }

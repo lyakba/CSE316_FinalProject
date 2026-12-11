@@ -1,13 +1,22 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './auth.css';
 
-export default function AuthForm({ screen, destination, onChangeScreen, onPreviewLogin }) {
+export default function AuthForm({ screen, destination, onChangeScreen, demoLogin, onLoginSuccess }) {
   const registering = screen === 'register';
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
 
-  function submit(event) {
+  const [loginState, setLoginState] = useState('idle');
+  const activeAttempt = useRef(null);
+  const submitting = loginState === 'submitting';
+
+  useEffect(() => {
+    return () => activeAttempt.current?.abort();
+  }, []);
+
+  async function submit(event) {
     event.preventDefault();
+    if (activeAttempt.current) return;
     const form = event.currentTarget;
     const email = form.elements.email;
     const password = form.elements.password.value;
@@ -33,6 +42,7 @@ export default function AuthForm({ screen, destination, onChangeScreen, onPrevie
     }
 
     setErrors(nextErrors);
+    setLoginState('idle');
     const firstInvalidField = Object.keys(nextErrors)[0];
     if (firstInvalidField) {
       setMessage('');
@@ -40,12 +50,39 @@ export default function AuthForm({ screen, destination, onChangeScreen, onPrevie
       return;
     }
 
-    // Until the API is available, keep credentials out of storage and requests.
     form.elements.password.value = '';
-    if (registering) form.elements.confirmation.value = '';
-    setMessage(registering
-      ? 'Account creation is unavailable until the registration service is connected.'
-      : 'Login is unavailable until the authentication service is connected.');
+    if (registering) {
+      form.elements.confirmation.value = '';
+      setMessage('Account creation is unavailable until the registration service is connected.');
+      return;
+    }
+    if (!demoLogin) {
+      setMessage('Login is unavailable until the authentication service is connected.');
+      return;
+    }
+
+    // Only the current login screen can finish this attempt.
+    const attempt = new AbortController();
+    activeAttempt.current = attempt;
+    setMessage('');
+    setLoginState('submitting');
+    try {
+      const accepted = await demoLogin.verify(email.value, password);
+      if (attempt.signal.aborted) return;
+      if (accepted) {
+        onLoginSuccess();
+      } else {
+        setErrors({ password: 'Email or password is incorrect.' });
+        setLoginState('retry');
+      }
+    } catch {
+      if (!attempt.signal.aborted) {
+        setMessage('We could not complete your login. Try again.');
+        setLoginState('retry');
+      }
+    } finally {
+      activeAttempt.current = null;
+    }
   }
 
   return (
@@ -57,13 +94,13 @@ export default function AuthForm({ screen, destination, onChangeScreen, onPrevie
       <form noValidate onSubmit={submit}>
         <div className="auth-field">
           <label htmlFor="auth-email">Email address</label>
-          <input id="auth-email" name="email" type="email" autoComplete="username" required
+          <input id="auth-email" name="email" type="email" autoComplete="username" required readOnly={submitting}
             aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'auth-email-error' : undefined} />
           {errors.email && <small id="auth-email-error" role="alert">{errors.email}</small>}
         </div>
         <div className="auth-field">
           <label htmlFor="auth-password">Password</label>
-          <input id="auth-password" name="password" type="password" required
+          <input id="auth-password" name="password" type="password" required readOnly={submitting}
             autoComplete={registering ? 'new-password' : 'current-password'}
             aria-invalid={Boolean(errors.password)}
             aria-describedby={errors.password ? 'auth-password-error' : undefined} />
@@ -79,17 +116,22 @@ export default function AuthForm({ screen, destination, onChangeScreen, onPrevie
             {errors.confirmation && <small id="auth-confirmation-error" role="alert">{errors.confirmation}</small>}
           </div>
         )}
-        <button className="action" type="submit">{registering ? 'Create account' : 'Log in'}</button>
+        <button className="action" type="submit" disabled={submitting}>
+          {registering ? 'Create account' : loginState === 'retry' ? 'Try again' : 'Log in'}
+        </button>
+        {submitting && <p className="auth-progress" role="status">Signing in…</p>}
         {message && <p className="auth-message" role="status">{message}</p>}
       </form>
       <div className="auth-links">
         <button type="button" className="ghost" onClick={() => onChangeScreen(registering ? 'login' : 'register')}>
           {registering ? 'Back to login' : 'Create an account'}
         </button>
-        {!registering && onPreviewLogin && (
-          <button type="button" className="ghost" onClick={onPreviewLogin}>Continue as demo traveler</button>
-        )}
       </div>
+      {!registering && demoLogin && (
+        <p className="auth-demo">
+          Demo only. Use <code>{demoLogin.email}</code> and <code>{demoLogin.password}</code>.
+        </p>
+      )}
     </section>
   );
 }

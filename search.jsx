@@ -16,6 +16,16 @@ import { cancelBookingPassenger } from './passengerCancellation.js';
 // Preview the post-login form locally until authentication is integrated.
 const previewEnabled = import.meta.env.DEV && new URLSearchParams(location.search).has('passengerPreview');
 
+// Simulate a delayed login response without sending credentials to a server.
+const demoLogin = previewEnabled ? {
+  email: 'traveler@example.test',
+  password: 'ReSkyDemo2026!',
+  async verify(email, password) {
+    await new Promise(resolve => setTimeout(resolve, 900));
+    return email.trim().toLowerCase() === this.email && password === this.password;
+  },
+} : undefined;
+
 const airports = {
   ICN: 'Seoul Incheon',
   NRT: 'Tokyo Narita',
@@ -447,7 +457,7 @@ function App() {
       </div>
       {showingAuth && (
         <AuthForm key={screen} screen={screen} destination={destination} onChangeScreen={showScreen}
-          onPreviewLogin={previewEnabled ? previewLogin : undefined} />
+          demoLogin={demoLogin} onLoginSuccess={previewLogin} />
       )}
       {screen === 'bookings' && (
         <MyBookings bookings={bookings} onSearch={() => showScreen('search')}
