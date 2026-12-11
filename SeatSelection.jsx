@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import BookingReview from './BookingReview.jsx';
 import './seats.css';
 
 const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -47,18 +48,12 @@ export default function SeatSelection({ flights, names, email, total, onBack }) 
     window.scrollTo(0, 0);
   }
 
-  if (review) return (
-    <section className="passenger-page">
-      <button className="ghost" onClick={() => setReview(false)}>Back to seats</button>
-      <h1>Review your itinerary</h1>
-      {flights.map(({ flight, date }, i) => <article className="leg-card" key={flight.id}>
-        <h2>{flight.from} → {flight.to}</h2><p>{flight.number} · {date}</p>
-        {names.map((name, j) => <p key={j}>{name} · {assignments[i][j]}</p>)}
-      </article>)}
-      <p>Contact email · {email}</p><strong>Estimated total · {total}</strong>
-      <p>Preview only. No seats are held.</p>
-    </section>
-  );
+  if (review) {
+    return (
+      <BookingReview flights={flights} names={names} assignments={assignments}
+        email={email} total={total} onBack={() => setReview(false)} />
+    );
+  }
 
   return (
     <section className="passenger-page seat-page">
