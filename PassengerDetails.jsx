@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import './passenger.css';
 import SeatSelection from './SeatSelection.jsx';
 
-export default function PassengerDetails({ flights, count, total, onBack, onChooseFlights }) {
+export default function PassengerDetails({ flights, count, total, onBack, onChooseFlights, onBookingConfirmed, onViewBookings }) {
   const [checked, setChecked] = useState(false);
   const [step, setStep] = useState('details');
   const [names, setNames] = useState([]);
@@ -58,7 +58,8 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
     </section>
     {names.length > 0 && <div hidden={step !== 'seats'}>
       <SeatSelection flights={flights} names={names} email={email}
-        onBack={() => setStep('details')} onChooseFlights={onChooseFlights} />
+        onBack={() => setStep('details')} onChooseFlights={onChooseFlights}
+        onBookingConfirmed={onBookingConfirmed} onViewBookings={onViewBookings} />
     </div>}
     </>
   );

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { screens } from './app.js';
 import { dateAt } from './inventory.js';
@@ -7,6 +8,8 @@ import { filterByPrice } from './priceFilter.js';
 import { isReturnAfterArrival } from './itinerary.js';
 
 import PassengerDetails from './PassengerDetails.jsx';
+import MyBookings from './MyBookings.jsx';
+import { cancelBookingSegment } from './segmentCancellation.js';
 
 // Preview the post-login form locally until authentication is integrated.
 const previewEnabled = import.meta.env.DEV && new URLSearchParams(location.search).has('passengerPreview');
@@ -89,10 +92,9 @@ function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy
   );
 }
 
-function Search() {
+function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
   // Keep the demo schedule stable while this page is open.
   const [clock] = useState(() => Date.now());
-  const [showPassengers, setShowPassengers] = useState(false);
   const [trip, setTrip] = useState('round');
   const [from, setFrom] = useState('ICN');
   const [to, setTo] = useState('NRT');
@@ -231,9 +233,11 @@ function Search() {
     const flights = [{ flight: outboundFlight, date: results.outboundDate }];
     if (returnFlight) flights.push({ flight: returnFlight, date: results.returnDate });
     return <PassengerDetails flights={flights} count={Number(passengers)} total={money(total)}
-      onBack={() => setShowPassengers(false)}
+      onBack={() => onChangeScreen('search')}
+      onBookingConfirmed={onBookingConfirmed}
+      onViewBookings={() => onChangeScreen('bookings')}
       onChooseFlights={() => {
-        setShowPassengers(false);
+        onChangeScreen('search');
         searchFlights();
       }} />;
   }
@@ -342,8 +346,7 @@ function Search() {
                 )}
                 {previewEnabled && itineraryComplete && (
                   <p><button className="action" onClick={() => {
-                    setShowPassengers(true);
-                    window.scrollTo(0, 0);
+                    onChangeScreen('passengers');
                   }}>Preview passenger details</button></p>
                 )}
                 <small>Selection is temporary. No seats are reserved yet.</small>
@@ -356,9 +359,52 @@ function Search() {
   );
 }
 
+function App() {
+  const [screen, setScreen] = useState('search');
+  // Checkout and My Bookings share this preview state. Keep personal data out of browser storage.
+  const [bookings, setBookings] = useState([]);
+
+  function showScreen(nextScreen) {
+    setScreen(nextScreen);
+    if (nextScreen !== 'search') window.scrollTo(0, 0);
+  }
+
+  function addBooking(booking) {
+    setBookings(previous => [booking, ...previous]);
+  }
+
+  function cancelSegment(reference, flightId, now) {
+    setBookings(previous => previous.map(booking => booking.reference === reference
+      ? cancelBookingSegment(booking, flightId, now)
+      : booking));
+  }
+
+  return (
+    <>
+      {createPortal(
+        <>
+          <a href="#search" onClick={() => showScreen('search')}>Search Flights</a>
+          <button type="button" disabled={!previewEnabled}
+            aria-current={screen === 'bookings' ? 'page' : undefined}
+            onClick={() => showScreen('bookings')}>My Bookings</button>
+        </>,
+        document.getElementById('booking-nav'),
+      )}
+      <div hidden={screen === 'bookings'}>
+        <Search showPassengers={screen === 'passengers'} onChangeScreen={showScreen}
+          onBookingConfirmed={addBooking} />
+      </div>
+      {screen === 'bookings' && (
+        <MyBookings bookings={bookings} now={Date.now()} onSearch={() => showScreen('search')}
+          onCancelSegment={cancelSegment} />
+      )}
+    </>
+  );
+}
+
 // Barbara's screen metadata supplies the heading and explanatory sidebar.
 const searchScreen = screens.find((screen) => screen.id === 'search');
 document.getElementById('screen-heading').textContent = searchScreen.name;
 document.getElementById('screen-description').textContent = searchScreen.description;
 document.getElementById('screen-notes').textContent = searchScreen.behavior;
-createRoot(document.getElementById('view')).render(<Search />);
+createRoot(document.getElementById('view')).render(<App />);

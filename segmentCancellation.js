@@ -1,0 +1,38 @@
+export function quoteSegmentCancellation(segment, now) {
+  const passengers = segment.passengers.filter(passenger => passenger.status === 'Confirmed');
+  if (passengers.length === 0) return null;
+
+  // Use midnight at the departure airport, even if the traveler is in another time zone.
+  const midnight = segment.flight.departureAt.replace(
+    /T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?=Z|[+-])/,
+    'T00:00:00',
+  );
+  if (!(now < Date.parse(midnight))) return null;
+
+  return { passengers, refund: segment.purchaseFare * passengers.length };
+}
+
+export function cancelBookingSegment(booking, flightId, now) {
+  const selected = booking.segments.find(segment => segment.flight.id === flightId);
+  const quote = selected && quoteSegmentCancellation(selected, now);
+  if (!quote) return booking;
+
+  const segments = booking.segments.map(segment => {
+    if (segment !== selected) return segment;
+    return {
+      ...segment,
+      passengers: segment.passengers.map(passenger => passenger.status === 'Confirmed'
+        ? { ...passenger, status: 'Cancelled' }
+        : passenger),
+    };
+  });
+  const hasActivePassengers = segments.some(segment =>
+    segment.passengers.some(passenger => passenger.status === 'Confirmed'));
+
+  return {
+    ...booking,
+    segments,
+    status: hasActivePassengers ? 'Partially Cancelled' : 'Cancelled',
+    refundTotal: booking.refundTotal + quote.refund,
+  };
+}

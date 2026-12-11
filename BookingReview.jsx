@@ -3,7 +3,7 @@ import { searchFlightLeg } from './flightApi.js';
 
 const money = amount => 'KRW ' + amount.toLocaleString('en-US');
 
-export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights }) {
+export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings }) {
   const [demoReference, setDemoReference] = useState(null);
 
   const [fares, setFares] = useState(() => flights.map(({ flight }) => flight.fare));
@@ -58,8 +58,24 @@ export default function BookingReview({ flights, names, assignments, email, onBa
         return;
       }
 
-      // The demo reference stays on this screen. The booking API will issue the real reference.
-      setDemoReference('DEMO-' + crypto.randomUUID());
+      // Save the fare the traveler accepted so later price changes do not affect refunds.
+      const reference = 'DEMO-' + crypto.randomUUID();
+      onBookingConfirmed({
+        reference,
+        status: 'Confirmed',
+        originalTotal: total,
+        refundTotal: 0,
+        segments: flights.map((segment, legIndex) => ({
+          ...segment,
+          purchaseFare: fares[legIndex],
+          passengers: names.map((name, index) => ({
+            name,
+            seat: assignments[legIndex][index],
+            status: 'Confirmed',
+          })),
+        })),
+      });
+      setDemoReference(reference);
     } catch (error) {
       setNotice({
         kind: 'retry',
@@ -78,11 +94,12 @@ export default function BookingReview({ flights, names, assignments, email, onBa
       <h1 id="booking-review-heading">
         {demoReference ? 'Simulated purchase complete' : 'Review your itinerary'}
       </h1>
-      <p>Checkout preview. No seats are held and no reservation is created.</p>
+      <p>Checkout preview. No seats are held or saved to the server.</p>
       {demoReference && (
         <div role="status">
           <p><strong>Status:</strong> Confirmed in preview</p>
           <p><strong>Demo reference:</strong> <span style={{ overflowWrap: 'anywhere' }}>{demoReference}</span></p>
+          <button type="button" className="action" onClick={onViewBookings}>View My Bookings</button>
         </div>
       )}
       <div className="passenger-layout">
