@@ -7,10 +7,10 @@ export const pool = mysql.createPool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  serverPublicKey: readFileSync(
-    new URL('../mysql-public-key.pem', import.meta.url),
-    'utf8'
-  ),
+  // The local Compose demo discovers the key on its Docker network.
+  serverPublicKey: process.env.DB_ALLOW_UNPINNED_SERVER_KEY === 'true'
+    ? undefined
+    : readFileSync(new URL('../mysql-public-key.pem', import.meta.url), 'utf8'),
   waitForConnections: true,
   connectionLimit: 10,
   timezone: 'Z',

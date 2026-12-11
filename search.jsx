@@ -4,6 +4,12 @@ import { screens } from './app.js';
 import { dateAt } from './inventory.js';
 import { searchFlightLeg } from './flightApi.js';
 import { filterByPrice } from './priceFilter.js';
+import { isReturnAfterArrival } from './itinerary.js';
+
+import PassengerDetails from './PassengerDetails.jsx';
+
+// Preview the post-login form locally until authentication is integrated.
+const previewEnabled = import.meta.env.DEV && new URLSearchParams(location.search).has('passengerPreview');
 
 const airports = {
   ICN: 'Seoul Incheon',
@@ -86,6 +92,7 @@ function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy
 function Search() {
   // Keep the demo schedule stable while this page is open.
   const [clock] = useState(() => Date.now());
+  const [showPassengers, setShowPassengers] = useState(false);
   const [trip, setTrip] = useState('round');
   const [from, setFrom] = useState('ICN');
   const [to, setTo] = useState('NRT');
@@ -101,6 +108,7 @@ function Search() {
   const [maximumPrice, setMaximumPrice] = useState('');
   const [outboundFlight, setOutboundFlight] = useState(null);
   const [returnFlight, setReturnFlight] = useState(null);
+  const [itineraryError, setItineraryError] = useState('');
 
   // A changed search invalidates both the old results and selected itinerary.
   function clearSearch() {
@@ -109,12 +117,12 @@ function Search() {
     setLoading(false);
     setResults(null);
     setError('');
+    setItineraryError('');
     setOutboundFlight(null);
     setReturnFlight(null);
   }
 
-  async function submitSearch(event) {
-    event.preventDefault();
+  async function searchFlights() {
     if (from === to) {
       setError('Choose a destination different from your departure airport.');
       return;
@@ -123,6 +131,7 @@ function Search() {
     const version = ++requestVersion.current;
     setLoading(true);
     setError('');
+    setItineraryError('');
     setResults(null);
     setOutboundFlight(null);
     setReturnFlight(null);
@@ -159,6 +168,7 @@ function Search() {
     setOutboundFlight(flight);
     setReturnFlight(null);
     setError('');
+    setItineraryError('');
 
     // All Regions requires the selected outbound destination for the return request.
     if (trip !== 'round' || to !== 'ALL') return;
@@ -179,6 +189,21 @@ function Search() {
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
+  }
+
+  function selectReturn(flight) {
+    // Compare full timestamps, not just calendar dates or display times.
+    if (!outboundFlight) {
+      setItineraryError('Select an outbound flight first.');
+      return;
+    }
+    if (!isReturnAfterArrival(outboundFlight, flight)) {
+      setReturnFlight(null);
+      setItineraryError('The return flight must depart after the outbound flight arrives.');
+      return;
+    }
+    setItineraryError('');
+    setReturnFlight(flight);
   }
 
   // A specific destination can show its return flights immediately.
@@ -202,9 +227,23 @@ function Search() {
     ? (outboundFlight.fare + (returnFlight?.fare ?? 0)) * Number(passengers)
     : null;
 
+  if (showPassengers && itineraryComplete) {
+    const flights = [{ flight: outboundFlight, date: results.outboundDate }];
+    if (returnFlight) flights.push({ flight: returnFlight, date: results.returnDate });
+    return <PassengerDetails flights={flights} count={Number(passengers)} total={money(total)}
+      onBack={() => setShowPassengers(false)}
+      onChooseFlights={() => {
+        setShowPassengers(false);
+        searchFlights();
+      }} />;
+  }
+
   return (
     <div className="searchpanel">
-      <form id="search" onSubmit={submitSearch} onChange={clearSearch}>
+      <form id="search" onSubmit={(event) => {
+        event.preventDefault();
+        searchFlights();
+      }} onChange={clearSearch}>
         <fieldset>
           <legend>Trip type</legend>
           <label>
@@ -272,8 +311,23 @@ function Search() {
             {!priceRangeInvalid && matchingReturns.map((route) => (
               <Results key={route.code} title={'Return from ' + route.code}
                 rows={filterByPrice(route.rows, minimumPrice, maximumPrice)} date={results.returnDate}
-                selected={returnFlight} onSelect={setReturnFlight} passengerCount={Number(passengers)} sortBy={sortBy} />
+                selected={returnFlight} onSelect={selectReturn} passengerCount={Number(passengers)} sortBy={sortBy} />
             ))}
+            {itineraryError && (
+              <div className="itinerary-alert" role="alert">
+                <div>
+                  <strong>Check your flights</strong>
+                  <p>{itineraryError}</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Dismiss warning"
+                  onClick={() => setItineraryError('')}
+                >
+                  ×
+                </button>
+              </div>
+            )}
             {outboundFlight && (
               <section className="itinerary" aria-label="Selected flights">
                 <h3>Selected flights</h3>
@@ -285,6 +339,12 @@ function Search() {
                 )}
                 {itineraryComplete && (
                   <p>Flight total for {passengers} {Number(passengers) === 1 ? 'passenger' : 'passengers'}: <strong>{money(total)}</strong></p>
+                )}
+                {previewEnabled && itineraryComplete && (
+                  <p><button className="action" onClick={() => {
+                    setShowPassengers(true);
+                    window.scrollTo(0, 0);
+                  }}>Preview passenger details</button></p>
                 )}
                 <small>Selection is temporary. No seats are reserved yet.</small>
               </section>
