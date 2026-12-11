@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { searchFlightLeg } from './flightApi.js';
+import { searchFlightLeg } from '../search/flightApi.js';
 
 const money = amount => 'KRW ' + amount.toLocaleString('en-US');
 

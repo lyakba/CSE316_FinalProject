@@ -7,11 +7,11 @@ import { searchFlightLeg } from './flightApi.js';
 import { filterByPrice } from './priceFilter.js';
 import { isReturnAfterArrival } from './itinerary.js';
 
-import AuthForm from './AuthForm.jsx';
-import PassengerDetails from './PassengerDetails.jsx';
-import MyBookings from './MyBookings.jsx';
-import { cancelBookingSegment, cancelWholeBooking } from './segmentCancellation.js';
-import { cancelBookingPassenger } from './passengerCancellation.js';
+import AuthForm from '../auth/AuthForm.jsx';
+import PassengerDetails from '../checkout/PassengerDetails.jsx';
+import MyBookings from '../bookings/MyBookings.jsx';
+import { cancelBookingSegment, cancelWholeBooking } from '../bookings/segmentCancellation.js';
+import { cancelBookingPassenger } from '../bookings/passengerCancellation.js';
 
 // Preview the post-login form locally until authentication is integrated.
 const previewEnabled = import.meta.env.DEV && new URLSearchParams(location.search).has('passengerPreview');

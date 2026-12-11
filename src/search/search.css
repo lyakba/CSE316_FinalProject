@@ -20,14 +20,14 @@ aside{border-top:3px solid var(--blue);padding:16px 0}.fields :focus-visible{out
   justify-content: flex-end;
   color: white;
   background: linear-gradient(90deg, rgba(9,29,50,.76), transparent 72%),
-              url('./assets/coastal-flight.png') center 48% / cover no-repeat;
+              url('../../assets/coastal-flight.png') center 48% / cover no-repeat;
 }
 .title p { color: white; margin-bottom: 0; }
 @media (max-width: 600px) {
   .title {
     background-position: center, 75% center;
     background-image: linear-gradient(0deg, rgba(9,29,50,.84), transparent 76%),
-                      url('./assets/coastal-flight.png');
+                      url('../../assets/coastal-flight.png');
   }
 }
 
