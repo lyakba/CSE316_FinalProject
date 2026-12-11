@@ -1,23 +1,31 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { searchFlightLeg } from '../search/flightApi.js';
 
 const money = amount => 'KRW ' + amount.toLocaleString('en-US');
 
-export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings }) {
+export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings, onCheckingChange }) {
   const [demoReference, setDemoReference] = useState(null);
 
   const [fares, setFares] = useState(() => flights.map(({ flight }) => flight.fare));
   const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState(null);
+  const activeCheck = useRef(null);
+
+  // Leaving checkout cancels the fare check before it can create a preview booking.
+  useEffect(() => () => activeCheck.current?.abort(), []);
   const total = fares.reduce((sum, fare) => sum + fare, 0) * names.length;
 
   async function simulatePurchase() {
+    if (activeCheck.current) return;
+    const check = new AbortController();
+    activeCheck.current = check;
     setChecking(true);
+    onCheckingChange(true);
     setNotice(null);
 
     try {
       // Reuse search until the backend provides a checkout quote endpoint.
-      const signal = AbortSignal.timeout(10000);
+      const signal = AbortSignal.any([check.signal, AbortSignal.timeout(10000)]);
       const checks = await Promise.allSettled(flights.map(async ({ flight, date }, index) => {
         const results = await searchFlightLeg({
           origin: flight.from,
@@ -37,6 +45,8 @@ export default function BookingReview({ flights, names, assignments, email, onBa
         }
         return { fare: current.fare };
       }));
+
+      if (check.signal.aborted) return;
 
       // A known unavailable flight takes priority over a temporary lookup error.
       const issues = checks.flatMap(check => check.value?.issue ? [check.value.issue] : []);
@@ -79,6 +89,7 @@ export default function BookingReview({ flights, names, assignments, email, onBa
       });
       setDemoReference(reference);
     } catch (error) {
+      if (check.signal.aborted) return;
       setNotice({
         kind: 'retry',
         message: error.name === 'TimeoutError'
@@ -86,16 +97,20 @@ export default function BookingReview({ flights, names, assignments, email, onBa
           : 'We could not check the current fares. Your passenger details and seats are still here.',
       });
     } finally {
-      setChecking(false);
+      activeCheck.current = null;
+      if (!check.signal.aborted) {
+        setChecking(false);
+        onCheckingChange(false);
+      }
     }
   }
 
   return (
-    <section className="passenger-page" aria-labelledby="booking-review-heading">
+    <section className="booking-review" aria-labelledby="booking-review-heading">
       {!demoReference && <button type="button" className="ghost" onClick={onBack} disabled={checking}>Back to seats</button>}
-      <h1 id="booking-review-heading">
+      <h3 id="booking-review-heading">
         {demoReference ? 'Simulated purchase complete' : 'Review your itinerary'}
-      </h1>
+      </h3>
       <p>Checkout preview. No seats are held or saved to the server.</p>
       {demoReference && (
         <div role="status">

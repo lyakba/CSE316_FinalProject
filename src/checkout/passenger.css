@@ -15,3 +15,30 @@ main:has(.passenger-page) .title, .layout:has(.passenger-page) > .side { display
 .passenger-form label small { display: none; color: #8a1728; }
 .passenger-form.checked input:invalid + small { display: block; }
 @media (max-width: 740px) { .passenger-layout { grid-template-columns: 1fr; gap: 0; } }
+
+.booking-accordion { margin-inline: auto; }
+.booking-accordion:has(.booking-review) > .passenger-layout { display: block; }
+.booking-step { border: 1px solid #bed3e3; border-radius: 8px; margin-top: 12px; }
+.booking-step > h2 { margin: 0; font-size: 1.05rem; }
+.booking-step > h2 button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 7px;
+  color: #064879;
+  background: #edf7fc;
+  text-align: left;
+  font-weight: 700;
+}
+.booking-step > h2 button[aria-expanded="true"] { background: #063b6d; color: white; }
+.booking-step > h2 button:disabled:not([aria-expanded="true"]) { color: var(--sub); background: #f1f5f8; }
+.booking-step-arrow { width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.booking-step button[aria-expanded="true"] .booking-step-arrow { transform: rotate(225deg); }
+.booking-step > [role="region"] { padding: clamp(12px, 2vw, 20px); }
+.booking-step .passenger-form { border: 0; padding: 0; }
+.booking-review h3 { font-size: 1.35rem; font-weight: 700; margin-top: 12px; }
+.booking-accordion > .passenger-layout > .fare-summary { margin-top: 12px; }
+.booking-accordion > .passenger-layout > .fare-summary .leg-card strong { font-size: 1rem; }

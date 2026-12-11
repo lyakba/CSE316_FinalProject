@@ -1,19 +1,14 @@
 import React, { useState } from 'react';
-import BookingReview from './BookingReview.jsx';
 import { seatLetters, seatRows } from '../shared/aircraft.js';
 import './seats.css';
-
 
 // Test Plan 6-2 uses 1A as occupied. Replace the fixture with server seat states at integration.
 const previewOccupied = new Set(['1A']);
 
-export default function SeatSelection({ flights, names, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings }) {
+export default function SeatSelection({ flights, names, assignments, onAssignmentsChange, onContinue }) {
   const [leg, setLeg] = useState(0);
   const [traveler, setTraveler] = useState(0);
-  // Keep a separate seat for each flight and passenger, even when two passengers share a name.
-  const [assignments, setAssignments] = useState(() => flights.map(() => names.map(() => '')));
   const [error, setError] = useState('');
-  const [review, setReview] = useState(false);
   const { flight, date } = flights[leg];
   const seats = assignments[leg];
 
@@ -30,7 +25,22 @@ export default function SeatSelection({ flights, names, email, onBack, onChooseF
     // Clicking the current seat clears it. Choosing another releases the previous seat.
     const updated = [...seats];
     updated[traveler] = seats[traveler] === seat ? '' : seat;
-    setAssignments(assignments.map((group, index) => index === leg ? updated : group));
+    onAssignmentsChange(assignments.map((group, index) => index === leg ? updated : group));
+    setError('');
+
+    // Advance only after a first assignment. Keep the same traveler selected during edits.
+    if (!seats[traveler]) {
+      const nextUnassigned = updated.findIndex((assignment, index) => index > traveler && !assignment);
+      const nextTraveler = nextUnassigned === -1 ? updated.indexOf('') : nextUnassigned;
+      if (nextTraveler !== -1) setTraveler(nextTraveler);
+    }
+  }
+
+  function selectLeg(index) {
+    if (index === leg) return;
+    setLeg(index);
+    const firstUnassigned = assignments[index].indexOf('');
+    if (firstUnassigned !== -1) setTraveler(firstUnassigned);
     setError('');
   }
 
@@ -43,34 +53,28 @@ export default function SeatSelection({ flights, names, email, onBack, onChooseF
       return;
     }
     setError('');
-    setReview(true);
-    window.scrollTo(0, 0);
-  }
-
-  if (review) {
-    return (
-      <BookingReview flights={flights} names={names} assignments={assignments}
-        email={email} onBack={() => setReview(false)} onChooseFlights={onChooseFlights}
-        onBookingConfirmed={onBookingConfirmed} onViewBookings={onViewBookings} />
-    );
+    onContinue();
   }
 
   return (
-    <section className="passenger-page seat-page">
-      <button className="ghost" onClick={() => { setError(''); onBack(); }}>Back to passengers</button>
-      <h1>Choose your seats</h1>
+    <section className="seat-page">
       <p>Preview seat availability · No seats are held.</p>
       <div className="flight-tabs" role="group" aria-label="Flight segment">
         {flights.map(({ flight: segment }, index) => (
           <button type="button" key={segment.id} aria-pressed={leg === index}
-            onClick={() => { setLeg(index); setError(''); }}>
+            onClick={() => selectLeg(index)}>
             <small>{index === 0 ? 'Outbound' : 'Return'}</small>
             <strong>{segment.from} → {segment.to}</strong>
           </button>
         ))}
       </div>
-      <h2>{flight.aircraft} · Economy</h2><p>{date} · {flight.number}</p>
-      <div className="seat-legend"><span>Available</span><span className="assigned">Selected</span><span className="occupied">Occupied</span></div>
+      <h2>{flight.aircraft} · Economy</h2>
+      <p>{date} · {flight.number}</p>
+      <div className="seat-legend">
+        <span>Available</span>
+        <span className="assigned">Selected</span>
+        <span className="occupied">Occupied</span>
+      </div>
       <p role="status">{names[traveler]} · {seats[traveler] || 'No seat selected'}</p>
       {error && <p className="seat-error" role="alert">{error}</p>}
       <div className="seat-workspace">
@@ -84,19 +88,27 @@ export default function SeatSelection({ flights, names, email, onBack, onChooseF
             </button>
           ))}
         </section>
-      <div className="cabin" aria-label="Seat map">
-        {seatRows.map(row => <div className="seat-row" key={row}>
-          {seatLetters.map(letter => {
-            const seat = row + letter;
-            const occupied = previewOccupied.has(seat);
-            const owner = seats.indexOf(seat);
-            const state = occupied ? 'occupied' : owner >= 0 ? 'assigned' : '';
-            return <button type="button" className={state} key={seat}
-              aria-label={seat + (occupied ? ', occupied' : owner >= 0 ? ', selected by ' + names[owner] : ', available')}
-              aria-pressed={seats[traveler] === seat} onClick={() => selectSeat(seat)}>{seat}</button>;
-          })}
-        </div>)}
-      </div>
+        <div className="cabin" aria-label="Seat map">
+          {seatRows.map(row => (
+            <div className="seat-row" key={row}>
+              {seatLetters.map(letter => {
+                const seat = row + letter;
+                const occupied = previewOccupied.has(seat);
+                const owner = seats.indexOf(seat);
+                const assigned = owner !== -1;
+                const state = occupied ? 'occupied' : assigned ? 'assigned' : '';
+                let description = 'available';
+                if (occupied) description = 'occupied';
+                else if (assigned) description = 'selected by ' + names[owner];
+                return (
+                  <button type="button" className={state} key={seat}
+                    aria-label={seat + ', ' + description} aria-pressed={seats[traveler] === seat}
+                    onClick={() => selectSeat(seat)}>{seat}</button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
       <button className="action" onClick={continueToReview}>Continue to review</button>
     </section>
