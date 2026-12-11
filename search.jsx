@@ -10,7 +10,8 @@ import { isReturnAfterArrival } from './itinerary.js';
 import AuthForm from './AuthForm.jsx';
 import PassengerDetails from './PassengerDetails.jsx';
 import MyBookings from './MyBookings.jsx';
-import { cancelBookingSegment } from './segmentCancellation.js';
+import { cancelBookingSegment, cancelWholeBooking } from './segmentCancellation.js';
+import { cancelBookingPassenger } from './passengerCancellation.js';
 
 // Preview the post-login form locally until authentication is integrated.
 const previewEnabled = import.meta.env.DEV && new URLSearchParams(location.search).has('passengerPreview');
@@ -407,6 +408,19 @@ function App() {
       : booking));
   }
 
+  function cancelBooking(reference, now) {
+    setBookings(previous => previous.map(booking => booking.reference === reference
+      ? cancelWholeBooking(booking, now)
+      : booking));
+  }
+
+  function cancelPassenger(reference, passengerId, now) {
+    const splitReference = 'DEMO-CX-' + crypto.randomUUID();
+    setBookings(previous => previous.flatMap(booking => booking.reference === reference
+      ? cancelBookingPassenger(booking, passengerId, splitReference, now)
+      : [booking]));
+  }
+
   return (
     <>
       {createPortal(
@@ -436,8 +450,8 @@ function App() {
           onPreviewLogin={previewEnabled ? previewLogin : undefined} />
       )}
       {screen === 'bookings' && (
-        <MyBookings bookings={bookings} now={Date.now()} onSearch={() => showScreen('search')}
-          onCancelSegment={cancelSegment} />
+        <MyBookings bookings={bookings} onSearch={() => showScreen('search')}
+          onCancelSegment={cancelSegment} onCancelPassenger={cancelPassenger} onCancelBooking={cancelBooking} />
       )}
     </>
   );

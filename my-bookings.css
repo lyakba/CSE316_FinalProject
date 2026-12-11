@@ -27,3 +27,7 @@
 .segment-cancel-dialog::backdrop { background: rgb(15 27 42 / 55%); }
 .segment-cancel-dialog h2 { margin-top: 0; }
 .segment-cancel-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.passenger-cancel-form { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+.passenger-cancel-form label { display: grid; gap: 4px; }
+.passenger-cancel-form select { padding: 8px; font: inherit; }

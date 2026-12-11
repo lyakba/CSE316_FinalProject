@@ -12,20 +12,52 @@ export function quoteSegmentCancellation(segment, now) {
   return { passengers, refund: segment.purchaseFare * passengers.length };
 }
 
+function cancelActivePassengers(segment) {
+  return {
+    ...segment,
+    passengers: segment.passengers.map(passenger => passenger.status === 'Confirmed'
+      ? { ...passenger, status: 'Cancelled' }
+      : passenger),
+  };
+}
+
+export function quoteWholeBookingCancellation(booking, now) {
+  const portions = booking.segments.map(segment => ({
+    segment,
+    passengers: segment.passengers.filter(passenger => passenger.status === 'Confirmed'),
+  })).filter(portion => portion.passengers.length > 0);
+  if (portions.length === 0) return null;
+
+  let refund = 0;
+  for (const { segment } of portions) {
+    const quote = quoteSegmentCancellation(segment, now);
+    if (!quote) return { portions, blockedFlight: segment.flight.number };
+    refund += quote.refund;
+  }
+  return { portions, refund };
+}
+
+export function cancelWholeBooking(booking, now) {
+  // Check every active flight before changing any passenger or refund amount.
+  const quote = quoteWholeBookingCancellation(booking, now);
+  if (!quote || quote.blockedFlight) return booking;
+
+  return {
+    ...booking,
+    segments: booking.segments.map(cancelActivePassengers),
+    status: 'Cancelled',
+    refundTotal: booking.refundTotal + quote.refund,
+  };
+}
+
 export function cancelBookingSegment(booking, flightId, now) {
   const selected = booking.segments.find(segment => segment.flight.id === flightId);
   const quote = selected && quoteSegmentCancellation(selected, now);
   if (!quote) return booking;
 
-  const segments = booking.segments.map(segment => {
-    if (segment !== selected) return segment;
-    return {
-      ...segment,
-      passengers: segment.passengers.map(passenger => passenger.status === 'Confirmed'
-        ? { ...passenger, status: 'Cancelled' }
-        : passenger),
-    };
-  });
+  const segments = booking.segments.map(segment => segment === selected
+    ? cancelActivePassengers(segment)
+    : segment);
   const hasActivePassengers = segments.some(segment =>
     segment.passengers.some(passenger => passenger.status === 'Confirmed'));
 

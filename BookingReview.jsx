@@ -67,8 +67,10 @@ export default function BookingReview({ flights, names, assignments, email, onBa
         refundTotal: 0,
         segments: flights.map((segment, legIndex) => ({
           ...segment,
+          direction: legIndex === 0 ? 'Outbound' : 'Return',
           purchaseFare: fares[legIndex],
           passengers: names.map((name, index) => ({
+            id: String(index + 1),
             name,
             seat: assignments[legIndex][index],
             status: 'Confirmed',
