@@ -122,8 +122,7 @@ function Search() {
     setReturnFlight(null);
   }
 
-  async function submitSearch(event) {
-    event.preventDefault();
+  async function searchFlights() {
     if (from === to) {
       setError('Choose a destination different from your departure airport.');
       return;
@@ -232,12 +231,19 @@ function Search() {
     const flights = [{ flight: outboundFlight, date: results.outboundDate }];
     if (returnFlight) flights.push({ flight: returnFlight, date: results.returnDate });
     return <PassengerDetails flights={flights} count={Number(passengers)} total={money(total)}
-      onBack={() => setShowPassengers(false)} />;
+      onBack={() => setShowPassengers(false)}
+      onChooseFlights={() => {
+        setShowPassengers(false);
+        searchFlights();
+      }} />;
   }
 
   return (
     <div className="searchpanel">
-      <form id="search" onSubmit={submitSearch} onChange={clearSearch}>
+      <form id="search" onSubmit={(event) => {
+        event.preventDefault();
+        searchFlights();
+      }} onChange={clearSearch}>
         <fieldset>
           <legend>Trip type</legend>
           <label>

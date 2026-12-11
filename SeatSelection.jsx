@@ -8,7 +8,7 @@ const rows = Array.from({ length: 30 }, (_, index) => index + 1);
 // Test Plan 6-2 uses 1A as occupied. Replace the fixture with server seat states at integration.
 const previewOccupied = new Set(['1A']);
 
-export default function SeatSelection({ flights, names, email, total, onBack }) {
+export default function SeatSelection({ flights, names, email, onBack, onChooseFlights }) {
   const [leg, setLeg] = useState(0);
   const [traveler, setTraveler] = useState(0);
   // Keep a separate seat for each flight and passenger, even when two passengers share a name.
@@ -51,7 +51,7 @@ export default function SeatSelection({ flights, names, email, total, onBack }) 
   if (review) {
     return (
       <BookingReview flights={flights} names={names} assignments={assignments}
-        email={email} total={total} onBack={() => setReview(false)} />
+        email={email} onBack={() => setReview(false)} onChooseFlights={onChooseFlights} />
     );
   }
 
