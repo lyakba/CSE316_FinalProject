@@ -428,6 +428,7 @@ function App() {
   const showingAuth = screen === 'login' || screen === 'register';
   // Checkout and My Bookings share this preview state. Keep personal data out of browser storage.
   const [bookings, setBookings] = useState([]);
+  const [passports, setPassports] = useState({});
 
   function showScreen(nextScreen) {
     setScreen(nextScreen);
@@ -455,11 +456,19 @@ function App() {
   function logout() {
     setPreviewSignedIn(false);
     setBookings([]);
+    setPassports({});
     openScreen('search');
   }
 
   function addBooking(booking) {
     setBookings(previous => [booking, ...previous]);
+  }
+
+  function savePassport(reference, passengerId, details) {
+    setPassports(previous => ({
+      ...previous,
+      [reference]: { ...previous[reference], [passengerId]: details },
+    }));
   }
 
   function cancelSegment(reference, flightId, now) {
@@ -510,7 +519,8 @@ function App() {
           demoLogin={demoLogin} onLoginSuccess={previewLogin} />
       )}
       {screen === 'bookings' && (
-        <MyBookings bookings={bookings} onSearch={() => showScreen('search')}
+        <MyBookings bookings={bookings} passports={passports} onSavePassport={savePassport}
+          onSearch={() => showScreen('search')}
           onCancelSegment={cancelSegment} onCancelPassenger={cancelPassenger} onCancelBooking={cancelBooking} />
       )}
     </>

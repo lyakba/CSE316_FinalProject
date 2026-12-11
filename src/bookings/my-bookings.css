@@ -31,3 +31,16 @@
 .passenger-cancel-form { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
 .passenger-cancel-form label { display: grid; gap: 4px; }
 .passenger-cancel-form select { padding: 8px; font: inherit; }
+
+.booking-passports { margin-top: 24px; border-top: 1px solid var(--line); }
+.booking-passports > p { color: var(--sub); }
+.passport-passenger { padding: 12px 0; border-top: 1px solid var(--line); }
+.passport-passenger-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.passport-passenger h3 { font-weight: 700; }
+.passport-form { display: grid; gap: 12px; max-width: 480px; }
+.passport-field { display: grid; gap: 4px; }
+.passport-field label { font-weight: 700; }
+.passport-field input { min-width: 0; padding: 9px; border: 1px solid #97afc4; border-radius: 5px; font: inherit; }
+.passport-field input[aria-invalid="true"] { border-color: #8a1728; }
+.passport-field [role="alert"] { color: #8a1728; }
+.passport-actions { display: flex; flex-wrap: wrap; gap: 8px; }

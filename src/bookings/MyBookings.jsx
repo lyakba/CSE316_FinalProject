@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { bookingCategory } from './bookingCategory.js';
 import { quoteSegmentCancellation, quoteWholeBookingCancellation } from './segmentCancellation.js';
 import { quotePassengerCancellation } from './passengerCancellation.js';
+import PassportDetails from './PassportDetails.jsx';
+import { passportArrivalDate } from './passportDetails.js';
 import './my-bookings.css';
 
 const categories = ['Upcoming', 'Past', 'Cancelled'];
@@ -66,7 +68,8 @@ function CancellationDialog({ pending, getNow, onDismiss, onConfirm }) {
 }
 
 export default function MyBookings({
-  bookings, getNow = Date.now, onSearch, onCancelSegment, onCancelPassenger, onCancelBooking,
+  bookings, passports = {}, getNow = Date.now, onSearch, onSavePassport,
+  onCancelSegment, onCancelPassenger, onCancelBooking,
 }) {
   const now = getNow();
   const [category, setCategory] = useState('Upcoming');
@@ -144,6 +147,7 @@ export default function MyBookings({
               segment.passengers.map(person => [person.id, person.name])));
             const eligiblePassengers = [...passengers]
               .filter(([id]) => quotePassengerCancellation(booking, id, now));
+            const arrivalDate = passportArrivalDate(booking.segments);
             const wholeBookingQuote = booking.segments.length === 2
               ? quoteWholeBookingCancellation(booking, now)
               : null;
@@ -209,6 +213,17 @@ export default function MyBookings({
                     </>}
                   </dl>
                 </div>
+                {arrivalDate && onSavePassport && (
+                  <section className="booking-passports">
+                    <h2>Passport details</h2>
+                    <p>Use sample data in this preview. Expiration must be on or after {arrivalDate}.</p>
+                    {[...passengers].map(([id, name]) => (
+                      <PassportDetails key={id} name={name} arrivalDate={arrivalDate}
+                        saved={passports[booking.reference]?.[id]}
+                        onSave={details => onSavePassport(booking.reference, id, details)} />
+                    ))}
+                  </section>
+                )}
               </details>
             );
           })}
