@@ -14,7 +14,7 @@ import { airports } from '../shared/airportData.js';
 import PassengerDetails from '../checkout/PassengerDetails.jsx';
 import MyBookings from '../bookings/MyBookings.jsx';
 import { cancelBookingSegment, cancelWholeBooking } from '../bookings/segmentCancellation.js';
-import { cancelBookingPassenger } from '../bookings/passengerCancellation.js';
+import { cancelBookingPassengers } from '../bookings/passengerCancellation.js';
 
 // Preview the post-login form locally until authentication is integrated.
 const previewEnabled = import.meta.env.DEV && new URLSearchParams(location.search).has('passengerPreview');
@@ -487,10 +487,10 @@ function App() {
       : booking));
   }
 
-  function cancelPassenger(reference, passengerId, now) {
+  function cancelPassengers(reference, passengerIds, now) {
     const splitReference = 'DEMO-CX-' + crypto.randomUUID();
     setBookings(previous => previous.flatMap(booking => booking.reference === reference
-      ? cancelBookingPassenger(booking, passengerId, splitReference, now)
+      ? cancelBookingPassengers(booking, passengerIds, splitReference, now)
       : [booking]));
   }
 
@@ -530,7 +530,7 @@ function App() {
       {screen === 'bookings' && (
         <MyBookings bookings={bookings} passports={passports} onSavePassport={savePassport}
           onSearch={() => showScreen('search')}
-          onCancelSegment={cancelSegment} onCancelPassenger={cancelPassenger} onCancelBooking={cancelBooking} />
+          onCancelSegment={cancelSegment} onCancelPassengers={cancelPassengers} onCancelBooking={cancelBooking} />
       )}
     </>
   );

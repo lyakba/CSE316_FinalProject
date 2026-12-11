@@ -13,11 +13,15 @@ function CancellationDialog({ pending, getNow, onDismiss, onConfirm }) {
   const dialog = useRef(null);
   const [expired, setExpired] = useState(false);
   const { quote } = pending;
-  const byPassenger = pending.passengerId !== undefined;
+  const byPassenger = pending.passengerIds !== undefined;
   const wholeBooking = pending.wholeBooking;
   const portions = quote.portions ?? [{ segment: pending.segment, passengers: quote.passengers }];
   let title = 'Cancel entire booking?';
-  if (byPassenger) title = 'Cancel flights for ' + quote.name + '?';
+  if (byPassenger) {
+    title = quote.passengers.length === 1
+      ? 'Cancel flights for ' + quote.passengers[0].name + '?'
+      : 'Cancel flights for ' + quote.passengers.length + ' passengers?';
+  }
   if (!byPassenger && !wholeBooking) title = 'Cancel ' + pending.direction.toLowerCase() + ' flight?';
 
   useEffect(() => {
@@ -30,7 +34,7 @@ function CancellationDialog({ pending, getNow, onDismiss, onConfirm }) {
     if (wholeBooking) {
       latest = quoteWholeBookingCancellation(pending.booking, now);
     } else if (byPassenger) {
-      latest = quotePassengerCancellation(pending.booking, pending.passengerId, now);
+      latest = quotePassengerCancellation(pending.booking, pending.passengerIds, now);
     } else {
       latest = quoteSegmentCancellation(pending.segment, now);
     }
@@ -45,6 +49,9 @@ function CancellationDialog({ pending, getNow, onDismiss, onConfirm }) {
     <dialog ref={dialog} className="segment-cancel-dialog" aria-labelledby="segment-cancel-title"
       onCancel={onDismiss}>
       <h2 id="segment-cancel-title">{title}</h2>
+      {byPassenger && <p><strong>Selected passengers</strong>{' '}
+        {quote.passengers.map(person => person.id + '. ' + person.name).join(', ')}
+      </p>}
       {portions.map(({ segment, passengers }) => (
         <section key={segment.flight.id}>
           <p><strong>{segment.flight.number}</strong> · {segment.flight.from} → {segment.flight.to} · {segment.date}</p>
@@ -69,7 +76,7 @@ function CancellationDialog({ pending, getNow, onDismiss, onConfirm }) {
 
 export default function MyBookings({
   bookings, passports = {}, getNow = Date.now, onSearch, onSavePassport,
-  onCancelSegment, onCancelPassenger, onCancelBooking,
+  onCancelSegment, onCancelPassengers, onCancelBooking,
 }) {
   const now = getNow();
   const [category, setCategory] = useState('Upcoming');
@@ -90,14 +97,18 @@ export default function MyBookings({
 
   function openPassengerCancellation(event, booking) {
     event.preventDefault();
-    const passengerId = new FormData(event.currentTarget).get('passenger');
-    const quote = quotePassengerCancellation(booking, passengerId, getNow());
+    const passengerIds = new FormData(event.currentTarget).getAll('passenger');
+    if (!passengerIds.length) {
+      setNotice('Select at least one passenger to cancel.');
+      return;
+    }
+    const quote = quotePassengerCancellation(booking, passengerIds, getNow());
     if (!quote) {
-      setNotice('The selected passenger is no longer eligible for cancellation.');
+      setNotice('The selected passengers are no longer eligible for cancellation.');
       return;
     }
     setNotice('');
-    setPending({ booking, passengerId, quote });
+    setPending({ booking, passengerIds, quote });
   }
 
   function openWholeBookingCancellation(booking) {
@@ -112,9 +123,9 @@ export default function MyBookings({
       onCancelBooking(pending.booking.reference, now);
       setCategory('Cancelled');
       setNotice('Booking cancelled in preview.');
-    } else if (pending.passengerId !== undefined) {
-      onCancelPassenger(pending.booking.reference, pending.passengerId, now);
-      setNotice('Flights for ' + pending.quote.name + ' cancelled in preview. See the linked record under Cancelled.');
+    } else if (pending.passengerIds !== undefined) {
+      onCancelPassengers(pending.booking.reference, pending.passengerIds, now);
+      setNotice('Selected passengers cancelled in preview. See the linked record under Cancelled.');
     } else {
       onCancelSegment(pending.booking.reference, pending.segment.flight.id, now);
       setNotice(pending.segment.flight.number + ' cancelled in preview.');
@@ -169,15 +180,15 @@ export default function MyBookings({
                 </p>}
                 {eligiblePassengers.length > 0 && (
                   <form className="passenger-cancel-form" onSubmit={event => openPassengerCancellation(event, booking)}>
-                    <label>Passenger to cancel
-                      <select name="passenger" required defaultValue="">
-                        <option value="" disabled>Choose a passenger</option>
-                        {eligiblePassengers.map(([id, name]) => (
-                          <option key={id} value={id}>{id}. {name}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <button type="submit" className="ghost">Cancel passenger</button>
+                    <fieldset>
+                      <legend>Passengers to cancel</legend>
+                      {eligiblePassengers.map(([id, name]) => (
+                        <label key={id}><input type="checkbox" name="passenger" value={id} />
+                          {id}. {name}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <button type="submit" className="ghost">Cancel selected passengers</button>
                   </form>
                 )}
                 <div className="passenger-layout">

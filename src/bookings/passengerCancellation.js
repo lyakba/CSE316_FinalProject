@@ -1,38 +1,44 @@
 import { quoteSegmentCancellation } from './segmentCancellation.js';
 
-export function quotePassengerCancellation(booking, passengerId, now) {
+export function quotePassengerCancellation(booking, passengerIds, now) {
+  const selectedIds = new Set(Array.isArray(passengerIds) ? passengerIds : [passengerIds]);
+  if (selectedIds.size === 0) return null;
+
+  const selectedPassengers = new Map();
   const portions = [];
   let refund = 0;
 
   for (const segment of booking.segments) {
-    const passenger = segment.passengers.find(person =>
-      person.id === passengerId && person.status === 'Confirmed');
-    if (!passenger) continue;
+    const passengers = segment.passengers.filter(person =>
+      selectedIds.has(person.id) && person.status === 'Confirmed');
+    if (!passengers.length) continue;
 
-    // The whole request must pass each active flight's deadline.
-    const quote = quoteSegmentCancellation({ ...segment, passengers: [passenger] }, now);
+    // A single expired portion blocks the entire selected group.
+    const quote = quoteSegmentCancellation({ ...segment, passengers }, now);
     if (!quote) return null;
-    portions.push({ segment, passengers: [passenger] });
+    for (const passenger of passengers) selectedPassengers.set(passenger.id, passenger);
+    portions.push({ segment, passengers });
     refund += quote.refund;
   }
 
-  if (portions.length === 0) return null;
-  return { portions, refund, name: portions[0].passengers[0].name };
+  if (selectedPassengers.size !== selectedIds.size) return null;
+  return { portions, refund, passengers: [...selectedPassengers.values()] };
 }
 
-export function cancelBookingPassenger(booking, passengerId, reference, now) {
-  const quote = quotePassengerCancellation(booking, passengerId, now);
+export function cancelBookingPassengers(booking, passengerIds, reference, now) {
+  const quote = quotePassengerCancellation(booking, passengerIds, now);
   if (!quote) return [booking];
 
+  const selectedIds = new Set(quote.passengers.map(person => person.id));
   const segments = booking.segments.map(segment => ({
     ...segment,
     passengers: segment.passengers.filter(person =>
-      person.id !== passengerId || person.status !== 'Confirmed'),
+      !selectedIds.has(person.id) || person.status !== 'Confirmed'),
   }));
   const hasActivePassengers = segments.some(segment =>
     segment.passengers.some(person => person.status === 'Confirmed'));
 
-  // Count this refund on the original purchase. The split records only the cancelled portions.
+  // Count this refund on the original purchase and retain the details on one linked split.
   const original = {
     ...booking,
     segments,
@@ -50,4 +56,9 @@ export function cancelBookingPassenger(booking, passengerId, reference, now) {
     })),
   };
   return [original, split];
+}
+
+// Keep the single-passenger entry point for existing callers.
+export function cancelBookingPassenger(booking, passengerId, reference, now) {
+  return cancelBookingPassengers(booking, [passengerId], reference, now);
 }

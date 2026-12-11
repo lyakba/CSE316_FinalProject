@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cancelBookingSegment } from './segmentCancellation.js';
-import { cancelBookingPassenger, quotePassengerCancellation } from './passengerCancellation.js';
+import { cancelBookingPassenger, cancelBookingPassengers, quotePassengerCancellation } from './passengerCancellation.js';
 
 const now = Date.parse('2026-12-16T12:00:00+09:00');
 
@@ -54,4 +54,25 @@ test('rejects the whole passenger cancellation if one active segment passed its 
   const cutoff = Date.parse('2026-12-17T00:00:00+09:00');
   assert.equal(quotePassengerCancellation(booked, '1', cutoff), null);
   assert.deepEqual(cancelBookingPassenger(booked, '1', 'DEMO-SPLIT', cutoff), [booked]);
+});
+
+test('cancels two selected passengers together and leaves the third passenger’s seats confirmed', () => {
+  const traveler = { id: '3', name: 'Jun Lee', seat: '2C', status: 'Confirmed' };
+  const booking = {
+    ...booked,
+    originalTotal: 1140000,
+    segments: booked.segments.map(segment => ({ ...segment, passengers: [...segment.passengers, traveler] })),
+  };
+  const [original, split] = cancelBookingPassengers(booking, ['1', '2'], 'DEMO-GROUP-SPLIT', now);
+  assert.equal(original.refundTotal, 760000);
+  assert.equal(original.originalTotal - original.refundTotal, 380000);
+  assert.deepEqual(original.segments.map(segment => segment.passengers), [[traveler], [traveler]]);
+  assert.deepEqual(split.segments.map(segment => segment.passengers.map(person => person.seat)), [
+    ['2A', '2B'], ['2A', '2B'],
+  ]);
+  assert.equal(split.originalReference, booking.reference);
+  assert.deepEqual(cancelBookingPassengers(booking, ['1', 'unknown'], 'DEMO-INVALID', now), [booking]);
+  assert.deepEqual(cancelBookingPassengers(original, ['1', '2'], 'DEMO-RETRY', now), [original]);
+  assert.deepEqual(cancelBookingPassengers(booking, ['1', '2'], 'DEMO-EXPIRED',
+    Date.parse('2026-12-17T00:00:00+09:00')), [booking]);
 });
