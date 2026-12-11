@@ -37,16 +37,21 @@ const zone = (code) => code === 'NRT' ? 'JST' : 'KST';
 const money = (amount) => 'KRW ' + amount.toLocaleString('en-US');
 
 // Airport options are shared by the origin and destination selectors.
-function Airport({ label, value, onChange, all = false }) {
+function Airport({ label, value, onChange, all = false, invalid = false }) {
   return (
     <label>
-      {label}
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
+      <span id={all ? 'destination-label' : 'origin-label'}>{label}</span>
+      <select aria-labelledby={all ? 'destination-label' : 'origin-label'} name={all ? 'destination' : 'origin'} value={value}
+        aria-invalid={invalid || undefined} aria-describedby={invalid ? 'destination-error' : undefined}
+        onChange={(event) => onChange(event.target.value)}>
         {all && <option value="ALL">All Regions</option>}
         {Object.entries(airports).map(([code, name]) => (
           <option key={code} value={code}>{name} ({code})</option>
         ))}
       </select>
+      {invalid && <small id="destination-error" className="field-error" role="alert">
+        Choose a destination different from your departure airport.
+      </small>}
     </label>
   );
 }
@@ -117,6 +122,7 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
   const [loading, setLoading] = useState(false);
   const requestVersion = useRef(0);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [sortBy, setSortBy] = useState('departure');
   const [minimumPrice, setMinimumPrice] = useState('');
   const [maximumPrice, setMaximumPrice] = useState('');
@@ -131,17 +137,46 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
     setLoading(false);
     setResults(null);
     setError('');
+    setFieldErrors({});
     setItineraryError('');
     setOutboundFlight(null);
     setReturnFlight(null);
   }
 
-  async function searchFlights() {
-    if (from === to) {
-      setError('Choose a destination different from your departure airport.');
+  function submitSearch(event) {
+    event.preventDefault();
+    const errors = {};
+
+    if (from === to) errors.destination = true;
+    if (!outboundDate) {
+      errors.outboundDate = 'Choose a departure date.';
+    } else if (outboundDate < dateAt(0)) {
+      errors.outboundDate = 'Departure date cannot be in the past.';
+    }
+    if (trip === 'round') {
+      if (!returnDate) {
+        errors.returnDate = 'Choose a return date.';
+      } else if (outboundDate && returnDate < outboundDate) {
+        errors.returnDate = 'Return date cannot be earlier than the departure date.';
+      }
+    }
+    if (!passengers) {
+      errors.passengers = 'Enter the number of passengers.';
+    } else if (!/^[1-9]$/.test(passengers)) {
+      errors.passengers = 'Enter a whole number from 1 to 9.';
+    }
+
+    setFieldErrors(errors);
+    const firstInvalidField = Object.keys(errors)[0];
+    if (firstInvalidField) {
+      event.currentTarget.elements[firstInvalidField].focus();
       return;
     }
 
+    searchFlights();
+  }
+
+  async function searchFlights() {
     const version = ++requestVersion.current;
     setLoading(true);
     setError('');
@@ -256,10 +291,7 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
 
   return (
     <div className="searchpanel">
-      <form id="search" onSubmit={(event) => {
-        event.preventDefault();
-        searchFlights();
-      }} onChange={clearSearch}>
+      <form id="search" noValidate onSubmit={submitSearch} onChange={clearSearch}>
         <fieldset>
           <legend>Trip type</legend>
           <label>
@@ -273,20 +305,38 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
         </fieldset>
         <div className="fields">
           <Airport label="From" value={from} onChange={setFrom} />
-          <Airport label="To" value={to} onChange={setTo} all />
+          <Airport label="To" value={to} onChange={setTo} all invalid={fieldErrors.destination} />
           <label>
-            Departure date
-            <input required type="date" min={dateAt(0)} value={outboundDate} onChange={(event) => setOutboundDate(event.target.value)} />
+            <span id="outboundDate-label">Departure date</span>
+            <input name="outboundDate" aria-labelledby="outboundDate-label" required type="date" min={dateAt(0)} value={outboundDate}
+              aria-invalid={Boolean(fieldErrors.outboundDate)}
+              aria-describedby={fieldErrors.outboundDate ? 'outbound-date-error' : undefined}
+              onChange={(event) => setOutboundDate(event.target.value)} />
+            {fieldErrors.outboundDate && <small id="outbound-date-error" className="field-error" role="alert">
+              {fieldErrors.outboundDate}
+            </small>}
           </label>
           {trip === 'round' && (
             <label>
-              Return date
-              <input required type="date" min={outboundDate || dateAt(0)} value={returnDate} onChange={(event) => setReturnDate(event.target.value)} />
+              <span id="returnDate-label">Return date</span>
+              <input name="returnDate" aria-labelledby="returnDate-label" required type="date" min={outboundDate || dateAt(0)} value={returnDate}
+                aria-invalid={Boolean(fieldErrors.returnDate)}
+                aria-describedby={fieldErrors.returnDate ? 'return-date-error' : undefined}
+                onChange={(event) => setReturnDate(event.target.value)} />
+              {fieldErrors.returnDate && <small id="return-date-error" className="field-error" role="alert">
+                {fieldErrors.returnDate}
+              </small>}
             </label>
           )}
           <label>
-            Passengers
-            <input required type="number" min="1" max="9" step="1" value={passengers} onChange={(event) => setPassengers(event.target.value)} />
+            <span id="passengers-label">Passengers</span>
+            <input name="passengers" aria-labelledby="passengers-label" required type="number" min="1" max="9" step="1" value={passengers}
+              aria-invalid={Boolean(fieldErrors.passengers)}
+              aria-describedby={fieldErrors.passengers ? 'passenger-count-error' : undefined}
+              onChange={(event) => setPassengers(event.target.value)} />
+            {fieldErrors.passengers && <small id="passenger-count-error" className="field-error" role="alert">
+              {fieldErrors.passengers}
+            </small>}
           </label>
         </div>
         {error && <p role="alert">{error}</p>}

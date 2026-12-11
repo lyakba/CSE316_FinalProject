@@ -136,3 +136,6 @@ footer { padding-bottom: 24px; color: var(--sub); font-size: 13px; }
   font-size: 26px;
   line-height: 1;
 }
+
+.fields [aria-invalid="true"] { border-color: #8a1728; }
+.field-error { display: block; margin-top: 5px; color: #8a1728; }
