@@ -8,6 +8,9 @@ import { filterByPrice } from './priceFilter.js';
 import { isReturnAfterArrival } from './itinerary.js';
 
 import AuthForm from '../auth/AuthForm.jsx';
+import FlightAdministration from '../admin/FlightAdministration.jsx';
+import { createAdminPreview } from '../admin/flightAdministration.js';
+import { airports } from '../shared/airportData.js';
 import PassengerDetails from '../checkout/PassengerDetails.jsx';
 import MyBookings from '../bookings/MyBookings.jsx';
 import { cancelBookingSegment, cancelWholeBooking } from '../bookings/segmentCancellation.js';
@@ -18,22 +21,18 @@ const previewEnabled = import.meta.env.DEV && new URLSearchParams(location.searc
 
 // Simulate a delayed login response without sending credentials to a server.
 const demoLogin = previewEnabled ? {
-  email: 'traveler@example.test',
-  password: 'ReSkyDemo2026!',
+  accounts: [
+    { email: 'traveler@example.test', password: 'ReSkyDemo2026!', role: 'traveler' },
+    { email: 'admin@example.test', password: 'ReSkyAdmin2026!', role: 'admin' },
+  ],
   async verify(email, password) {
     await new Promise(resolve => setTimeout(resolve, 900));
-    return email.trim().toLowerCase() === this.email && password === this.password;
+    return this.accounts.find(account =>
+      account.email === email.trim().toLowerCase() && account.password === password)?.role;
   },
 } : undefined;
 
-const airports = {
-  ICN: 'Seoul Incheon',
-  NRT: 'Tokyo Narita',
-  GMP: 'Seoul Gimpo',
-  CJU: 'Jeju',
-};
-
-const zone = (code) => code === 'NRT' ? 'JST' : 'KST';
+const zone = code => airports[code].zone;
 const money = (amount) => 'KRW ' + amount.toLocaleString('en-US');
 
 // Airport options are shared by the origin and destination selectors.
@@ -45,7 +44,7 @@ function Airport({ label, value, onChange, all = false, invalid = false }) {
         aria-invalid={invalid || undefined} aria-describedby={invalid ? 'destination-error' : undefined}
         onChange={(event) => onChange(event.target.value)}>
         {all && <option value="ALL">All Regions</option>}
-        {Object.entries(airports).map(([code, name]) => (
+        {Object.entries(airports).map(([code, { name }]) => (
           <option key={code} value={code}>{name} ({code})</option>
         ))}
       </select>
@@ -424,7 +423,9 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
 function App() {
   const [screen, setScreen] = useState('search');
   const [destination, setDestination] = useState(null);
-  const [previewSignedIn, setPreviewSignedIn] = useState(false);
+  const [previewRole, setPreviewRole] = useState(null);
+  const [adminPreview, setAdminPreview] = useState(null);
+  const showingAdmin = screen === 'admin' && previewRole === 'admin';
   const showingAuth = screen === 'login' || screen === 'register';
   // Checkout and My Bookings share this preview state. Keep personal data out of browser storage.
   const [bookings, setBookings] = useState([]);
@@ -437,7 +438,8 @@ function App() {
 
   // Keep Search mounted so signing in can resume the selected itinerary.
   function openScreen(nextScreen) {
-    if ((nextScreen === 'passengers' || nextScreen === 'bookings') && !previewSignedIn) {
+    if (nextScreen === 'admin' && previewRole !== 'admin') return;
+    if ((nextScreen === 'passengers' || nextScreen === 'bookings') && !previewRole) {
       setDestination(nextScreen);
       showScreen('login');
       return;
@@ -447,14 +449,16 @@ function App() {
     showScreen(nextScreen);
   }
 
-  function previewLogin() {
-    setPreviewSignedIn(true);
+  function previewLogin(role) {
+    setPreviewRole(role);
+    if (role === 'admin') setAdminPreview(createAdminPreview());
     showScreen(destination ?? 'search');
     setDestination(null);
   }
 
   function logout() {
-    setPreviewSignedIn(false);
+    setPreviewRole(null);
+    setAdminPreview(null);
     setBookings([]);
     setPassports({});
     openScreen('search');
@@ -497,7 +501,11 @@ function App() {
           <a href="#search" onClick={() => openScreen('search')}>Search Flights</a>
           <button type="button" aria-current={screen === 'bookings' ? 'page' : undefined}
             onClick={() => openScreen('bookings')}>My Bookings</button>
-          {previewSignedIn ? (
+          {previewRole === 'admin' && (
+            <button type="button" aria-current={showingAdmin ? 'page' : undefined}
+              onClick={() => openScreen('admin')}>Flight Administration</button>
+          )}
+          {previewRole ? (
             <button type="button" onClick={logout}>Logout</button>
           ) : (
             <>
@@ -510,7 +518,7 @@ function App() {
         </>,
         document.getElementById('booking-nav'),
       )}
-      <div hidden={showingAuth || screen === 'bookings'}>
+      <div hidden={showingAuth || showingAdmin || screen === 'bookings'}>
         <Search showPassengers={screen === 'passengers'} onChangeScreen={openScreen}
           onBookingConfirmed={addBooking} />
       </div>
@@ -518,6 +526,7 @@ function App() {
         <AuthForm key={screen} screen={screen} destination={destination} onChangeScreen={showScreen}
           demoLogin={demoLogin} onLoginSuccess={previewLogin} />
       )}
+      {showingAdmin && <FlightAdministration state={adminPreview} setState={setAdminPreview} />}
       {screen === 'bookings' && (
         <MyBookings bookings={bookings} passports={passports} onSavePassport={savePassport}
           onSearch={() => showScreen('search')}

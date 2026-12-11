@@ -67,10 +67,10 @@ export default function AuthForm({ screen, destination, onChangeScreen, demoLogi
     setMessage('');
     setLoginState('submitting');
     try {
-      const accepted = await demoLogin.verify(email.value, password);
+      const role = await demoLogin.verify(email.value, password);
       if (attempt.signal.aborted) return;
-      if (accepted) {
-        onLoginSuccess();
+      if (role) {
+        onLoginSuccess(role);
       } else {
         setErrors({ password: 'Email or password is incorrect.' });
         setLoginState('retry');
@@ -128,9 +128,15 @@ export default function AuthForm({ screen, destination, onChangeScreen, demoLogi
         </button>
       </div>
       {!registering && demoLogin && (
-        <p className="auth-demo">
-          Demo only. Use <code>{demoLogin.email}</code> and <code>{demoLogin.password}</code>.
-        </p>
+        <div className="auth-demo">
+          <small>Demo accounts</small>
+          {demoLogin.accounts.map(account => (
+            <div key={account.role}>
+              <strong>{account.role === 'admin' ? 'Administrator' : 'Traveler'}</strong>
+              {' · '}<code>{account.email}</code>{' · '}<code>{account.password}</code>
+            </div>
+          ))}
+        </div>
       )}
     </section>
   );

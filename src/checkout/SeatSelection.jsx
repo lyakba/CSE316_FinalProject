@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import BookingReview from './BookingReview.jsx';
+import { seatLetters, seatRows } from '../shared/aircraft.js';
 import './seats.css';
 
-const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
-const rows = Array.from({ length: 30 }, (_, index) => index + 1);
 
 // Test Plan 6-2 uses 1A as occupied. Replace the fixture with server seat states at integration.
 const previewOccupied = new Set(['1A']);
@@ -86,8 +85,8 @@ export default function SeatSelection({ flights, names, email, onBack, onChooseF
           ))}
         </section>
       <div className="cabin" aria-label="Seat map">
-        {rows.map(row => <div className="seat-row" key={row}>
-          {letters.map(letter => {
+        {seatRows.map(row => <div className="seat-row" key={row}>
+          {seatLetters.map(letter => {
             const seat = row + letter;
             const occupied = previewOccupied.has(seat);
             const owner = seats.indexOf(seat);

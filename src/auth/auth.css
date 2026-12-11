@@ -22,3 +22,5 @@ main:has(.auth-page) .title,
 .auth-demo { margin-bottom: 0; overflow-wrap: anywhere; }
 .auth-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 #booking-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+
+.auth-demo { margin-top: 12px; color: var(--sub); }

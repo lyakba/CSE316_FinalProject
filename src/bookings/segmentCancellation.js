@@ -52,8 +52,15 @@ export function cancelWholeBooking(booking, now) {
 
 export function cancelBookingSegment(booking, flightId, now) {
   const selected = booking.segments.find(segment => segment.flight.id === flightId);
-  const quote = selected && quoteSegmentCancellation(selected, now);
-  if (!quote) return booking;
+  if (!selected || !quoteSegmentCancellation(selected, now)) return booking;
+  return cancelFlightPassengerPortions(booking, flightId);
+}
+
+export function cancelFlightPassengerPortions(booking, flightId) {
+  const selected = booking.segments.find(segment => segment.flight.id === flightId);
+  if (!selected) return booking;
+  const affectedCount = selected.passengers.filter(passenger => passenger.status === 'Confirmed').length;
+  if (!affectedCount) return booking;
 
   const segments = booking.segments.map(segment => segment === selected
     ? cancelActivePassengers(segment)
@@ -65,6 +72,6 @@ export function cancelBookingSegment(booking, flightId, now) {
     ...booking,
     segments,
     status: hasActivePassengers ? 'Partially Cancelled' : 'Cancelled',
-    refundTotal: booking.refundTotal + quote.refund,
+    refundTotal: booking.refundTotal + selected.purchaseFare * affectedCount,
   };
 }
