@@ -1,0 +1,54 @@
+name: resky-demo
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: resky
+      MYSQL_USER: resky_app
+      MYSQL_PASSWORD: resky_demo_app
+      MYSQL_ROOT_PASSWORD: resky_demo_root
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./backend/database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -Nse 'SELECT COUNT(*) FROM flights'"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build:
+      context: .
+      target: backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: resky
+      DB_USER: resky_app
+      DB_PASSWORD: resky_demo_app
+      DB_ALLOW_UNPINNED_SERVER_KEY: "true"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health/db').then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      VITE_BACKEND_TARGET: http://backend:3000
+    ports:
+      - "127.0.0.1:${RESKY_PORT:-8080}:5173"
+
+volumes:
+  mysql-data:
