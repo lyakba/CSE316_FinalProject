@@ -7,6 +7,7 @@ import { searchFlightLeg } from './flightApi.js';
 import { filterByPrice } from './priceFilter.js';
 import { isReturnAfterArrival } from './itinerary.js';
 
+import AuthForm from './AuthForm.jsx';
 import PassengerDetails from './PassengerDetails.jsx';
 import MyBookings from './MyBookings.jsx';
 import { cancelBookingSegment } from './segmentCancellation.js';
@@ -344,10 +345,10 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
                 {itineraryComplete && (
                   <p>Flight total for {passengers} {Number(passengers) === 1 ? 'passenger' : 'passengers'}: <strong>{money(total)}</strong></p>
                 )}
-                {previewEnabled && itineraryComplete && (
-                  <p><button className="action" onClick={() => {
-                    onChangeScreen('passengers');
-                  }}>Preview passenger details</button></p>
+                {itineraryComplete && (
+                  <p><button type="button" className="action" onClick={() => onChangeScreen('passengers')}>
+                    Continue to reservation
+                  </button></p>
                 )}
                 <small>Selection is temporary. No seats are reserved yet.</small>
               </section>
@@ -361,12 +362,39 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
 
 function App() {
   const [screen, setScreen] = useState('search');
+  const [destination, setDestination] = useState(null);
+  const [previewSignedIn, setPreviewSignedIn] = useState(false);
+  const showingAuth = screen === 'login' || screen === 'register';
   // Checkout and My Bookings share this preview state. Keep personal data out of browser storage.
   const [bookings, setBookings] = useState([]);
 
   function showScreen(nextScreen) {
     setScreen(nextScreen);
     if (nextScreen !== 'search') window.scrollTo(0, 0);
+  }
+
+  // Keep Search mounted so signing in can resume the selected itinerary.
+  function openScreen(nextScreen) {
+    if ((nextScreen === 'passengers' || nextScreen === 'bookings') && !previewSignedIn) {
+      setDestination(nextScreen);
+      showScreen('login');
+      return;
+    }
+
+    setDestination(null);
+    showScreen(nextScreen);
+  }
+
+  function previewLogin() {
+    setPreviewSignedIn(true);
+    showScreen(destination ?? 'search');
+    setDestination(null);
+  }
+
+  function logout() {
+    setPreviewSignedIn(false);
+    setBookings([]);
+    openScreen('search');
   }
 
   function addBooking(booking) {
@@ -383,17 +411,30 @@ function App() {
     <>
       {createPortal(
         <>
-          <a href="#search" onClick={() => showScreen('search')}>Search Flights</a>
-          <button type="button" disabled={!previewEnabled}
-            aria-current={screen === 'bookings' ? 'page' : undefined}
-            onClick={() => showScreen('bookings')}>My Bookings</button>
+          <a href="#search" onClick={() => openScreen('search')}>Search Flights</a>
+          <button type="button" aria-current={screen === 'bookings' ? 'page' : undefined}
+            onClick={() => openScreen('bookings')}>My Bookings</button>
+          {previewSignedIn ? (
+            <button type="button" onClick={logout}>Logout</button>
+          ) : (
+            <>
+              <button type="button" aria-current={screen === 'login' ? 'page' : undefined}
+                onClick={() => openScreen('login')}>Login</button>
+              <button type="button" aria-current={screen === 'register' ? 'page' : undefined}
+                onClick={() => openScreen('register')}>Register</button>
+            </>
+          )}
         </>,
         document.getElementById('booking-nav'),
       )}
-      <div hidden={screen === 'bookings'}>
-        <Search showPassengers={screen === 'passengers'} onChangeScreen={showScreen}
+      <div hidden={showingAuth || screen === 'bookings'}>
+        <Search showPassengers={screen === 'passengers'} onChangeScreen={openScreen}
           onBookingConfirmed={addBooking} />
       </div>
+      {showingAuth && (
+        <AuthForm key={screen} screen={screen} destination={destination} onChangeScreen={showScreen}
+          onPreviewLogin={previewEnabled ? previewLogin : undefined} />
+      )}
       {screen === 'bookings' && (
         <MyBookings bookings={bookings} now={Date.now()} onSearch={() => showScreen('search')}
           onCancelSegment={cancelSegment} />
