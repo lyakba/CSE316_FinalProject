@@ -1,12 +1,12 @@
 .searchpanel{padding:clamp(16px,3vw,36px)}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
 .fields label,legend{font-weight:bold;font-size:.9rem}
-.fields input,.fields select{display:block;width:100%;min-width:0;border:1px solid var(--line);background:white;color:var(--ink);padding:12px;font:inherit;margin-top:5px}
+.fields input,.fields select,.sort-control select{display:block;width:100%;min-width:0;border:1px solid var(--line);background:white;color:var(--ink);padding:12px;font:inherit;margin-top:5px}
 fieldset{border:0;margin:0;padding:0}fieldset label{display:inline-block;margin:8px 16px 0 0}
 .searchpanel h2{margin:28px 0 12px}.searchpanel h3{font-size:1rem;font-weight:bold;margin-top:18px}
 .flight{display:flex;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line);gap:12px}
 .flight p{margin:.2rem 0}.flight div:last-child{text-align:right}
-aside{border-top:3px solid var(--blue);padding:16px 0}.fields :focus-visible{outline:3px solid var(--blue)}
+aside{border-top:3px solid var(--blue);padding:16px 0}.fields :focus-visible,.sort-control select:focus-visible{outline:3px solid var(--blue)}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.fields{gap:12px}.mast{gap:10px}}
 @media(max-width:480px){.fields{grid-template-columns:1fr}.flight{flex-wrap:wrap}.mast span{font-size:12px}}
 
@@ -58,7 +58,7 @@ aside{border-top:3px solid var(--blue);padding:16px 0}.fields :focus-visible{out
 .main-nav a, .main-nav button { color: white; font-size: 14px; }
 .main-nav button:disabled { opacity: .65; }
 .frame { border-color: #b9dfed; border-radius: 8px; }
-.fields input, .fields select { background: #eaf7fc; border-color: #b9dfed; border-radius: 6px; }
+.fields input, .fields select, .sort-control select { background: #eaf7fc; border-color: #b9dfed; border-radius: 6px; }
 .action { background: #008bcf; border-color: #008bcf; border-radius: 5px; }
 .ghost { color: #0069a0; border-color: #96ccdf; border-radius: 5px; }
 .flight { background: #eaf7fc; border: 1px solid #b9dfed; border-radius: 8px; margin-top: 10px; padding: 16px; }
@@ -81,8 +81,7 @@ footer { padding-bottom: 24px; color: var(--sub); font-size: 13px; }
 }
 
 /* Keep the sorting control labeled and keyboard accessible. */
-.sort-control { display: block; margin: 12px 0; font-weight: bold; }
-.sort-control select { margin-left: 10px; padding: 8px; font: inherit; }
+.sort-control { display: block; width: min(100%, 240px); margin: 12px 0; font-size: 0.9rem; font-weight: bold; }
 
 /* Price inputs filter the displayed per-passenger fares in Korean won. */
 .price-filter {
