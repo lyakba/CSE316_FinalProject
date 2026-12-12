@@ -1,296 +1,194 @@
-\# Local backend setup — Windows
+# ReSky backend setup — Docker MySQL
 
+Works on Windows and macOS.
 
+MySQL runs in Docker. Express and React run locally.
 
-\## Requirements
+## Requirements
 
+- Docker Desktop installed and running with Linux containers.
+- Node.js 22.12+ or Node.js 24.
+- A checkout containing the backend and both SQL files.
 
+Run the following commands from the backend folder.
 
-\- Node.js 20.19+ or 22.12+.
+## 1. Install dependencies
 
-\- MySQL Community Server 8.4 running locally on port 3306.
+```sh
+npm ci
+```
 
-\- No Docker required.
+On Windows PowerShell, use npm.cmd instead of npm if script execution
+policy blocks npm.
 
+## 2. Create your private environment file
 
+Copy .env.example to .env.
 
-Run PowerShell commands from the backend folder unless stated otherwise.
-
-
-
-\## 1. Install dependencies
-
-
+Windows PowerShell:
 
 ```powershell
-
-npm.cmd ci
-
+Copy-Item .env.example .env
 ```
 
+macOS:
 
+```sh
+cp .env.example .env
+```
 
-\## 2. Create the database and local app account
+Do not overwrite an existing .env without checking it first.
 
+Set these values in .env, replacing both password placeholders privately:
 
+```env
+PORT=3000
+DB_HOST=127.0.0.1
+DB_PORT=3307
+DB_NAME=resky
+DB_USER=resky_app
+DB_PASSWORD="YOUR_DOCKER_APP_PASSWORD"
+MYSQL_ROOT_PASSWORD="YOUR_DOCKER_ROOT_PASSWORD"
+```
 
-Open the MySQL client from PowerShell:
+Each developer chooses their own local passwords.
+Never commit .env or share passwords.
 
+## 3. Validate and start MySQL
 
+```sh
+docker compose config --quiet
+docker compose up -d
+docker compose ps
+```
+
+Wait until the mysql service is healthy.
+
+Do not share the output of docker compose config without --quiet:
+it can display resolved passwords.
+
+The database is exposed on 127.0.0.1:3307.
+Port 3306 inside Docker is mapped to port 3307 on your computer.
+
+On its first startup with an empty volume, MySQL imports:
+1. database/001_initial.sql
+2. database/002_more_sample_flights.sql
+
+Expected initial data: 15 flights and 2700 flight-seat records.
+
+SQL imports and account initialization do not rerun on an existing
+database volume. Changing .env does not change existing database passwords.
+
+## 4. Copy your Docker database's public key
+
+```sh
+docker compose cp mysql:/var/lib/mysql/public_key.pem ./mysql-public-key.pem
+```
+
+The current src/db.js reads this file for authentication.
+
+Use the key from your own Docker database.
+Never copy or share private_key.pem.
+Do not commit mysql-public-key.pem.
+
+Repeat this step if you replace the database volume and its keys change.
+
+## 5. Start Express
+
+```sh
+npm run dev
+```
+
+On Windows PowerShell:
 
 ```powershell
-
-\& "C:\\Program Files\\MySQL\\MySQL Server 8.4\\bin\\mysql.exe" -h 127.0.0.1 -P 3306 -u root -p
-
+npm.cmd run dev
 ```
 
+Keep the terminal running.
 
+Check:
+- http://localhost:3000/api/health
+- http://localhost:3000/api/health/db
 
-Enter your own local root password when prompted.
+Expected database response:
 
+```json
+{"status":"ok","database":"connected"}
+```
 
+If port 3000 is occupied, stop the previous backend process before starting.
 
-At mysql>, run the following. Replace the password placeholder with
+## 6. Verify the sample data
 
-your own local app password, keeping the SQL quotes.
+In a second terminal, from backend:
 
+```sh
+docker compose exec mysql mysql -u resky_app -p resky
+```
 
+Enter your app password privately.
+
+At mysql>, run:
 
 ```sql
-
-CREATE DATABASE resky
-
-&#x20; CHARACTER SET utf8mb4
-
-&#x20; COLLATE utf8mb4\_0900\_ai\_ci;
-
-
-
-CREATE USER 'resky\_app'@'localhost'
-
-&#x20; IDENTIFIED BY 'REPLACE\_WITH\_YOUR\_LOCAL\_APP\_PASSWORD';
-
-
-
-GRANT SELECT, INSERT, UPDATE, DELETE
-
-&#x20; ON resky.\*
-
-&#x20; TO 'resky\_app'@'localhost';
-
+SELECT COUNT(*) AS flight_count FROM flights;
+SELECT COUNT(*) AS flight_seat_count FROM flight_seats;
 ```
-
-
-
-These instructions assume a fresh database and account. If either
-
-already exists, inspect it before proceeding; do not delete existing data.
-
-
-
-\## 3. Import the schema and sample data
-
-
-
-While logged in as root, select the database:
-
-
-
-```sql
-
-USE resky;
-
-```
-
-
-
-Import these files in order using their absolute paths.
-
-Replace C:/path/to/project with your actual project path.
-
-Use forward slashes.
-
-
-
-```sql
-
-SOURCE C:/path/to/project/backend/database/001\_initial.sql;
-
-SOURCE C:/path/to/project/backend/database/002\_more\_sample\_flights.sql;
-
-```
-
-
-
-Stop if an import reports an error.
-
-
-
-The initial SQL file is for an empty database and is not a repeatable
-
-migration. Do not import it over an existing setup.
-
-
-
-Verify:
-
-
-
-```sql
-
-SELECT COUNT(\*) AS flight\_count FROM flights;
-
-SELECT COUNT(\*) AS flight\_seat\_count FROM flight\_seats;
-
-```
-
-
 
 Expected: 15 flights and 2700 flight-seat records.
 
-
-
-Exit the client:
-
-
+Exit:
 
 ```sql
-
 exit;
-
 ```
 
+Sample flight search:
 
+http://localhost:3000/api/flights?origin=ICN&destination=NRT&departureDate=2026-12-17&passengers=2
 
-\## 4. Configure environment variables
+Expected: RS101, 180 available seats, total fare KRW 400000.
 
+Dates are fixed in December 2026. Update fixtures before using them
+after their departure dates.
 
+See API.md for requests, responses and current limitations.
 
-In PowerShell, copy the example only if .env does not already exist:
+## 7. Start the frontend
 
+Use a checkout containing flightApi.js and vite.config.js.
 
+From the project root in another terminal:
 
-```powershell
-
-if (-not (Test-Path .env)) {
-
-&#x20; Copy-Item .env.example .env
-
-}
-
-notepad .env
-
+```sh
+npm ci
+npm run dev
 ```
 
+On Windows PowerShell, use npm.cmd.
 
+Open the URL printed by Vite. Its /api proxy forwards requests to
+the local Express server on port 3000.
 
-Set DB\_PASSWORD to your local app account's password.
-
-Do not use the root password for the application.
-
-
-
-\## 5. Supply your local MySQL server's public key
-
-
-
-The current db.js reads backend/mysql-public-key.pem.
-
-
-
-For the default MySQL 8.4 installation, open PowerShell as administrator
-
-and copy ONLY the public key, using your actual project path:
-
-
-
-```powershell
-
-Copy-Item -LiteralPath "C:\\ProgramData\\MySQL\\MySQL Server 8.4\\Data\\public\_key.pem" -Destination "C:\\path\\to\\project\\backend\\mysql-public-key.pem"
-
-```
-
-
-
-If MySQL uses a custom data directory, use that directory instead.
-
-Do not change the data directory's permissions.
-
-
-
-Never copy or share private\_key.pem. Each developer supplies the public
-
-key from their own local MySQL installation.
-
-
-
-Return to a normal PowerShell window for running the backend.
-
-
-
-\## 6. Start and verify
-
-
+## Stop and restart
 
 From backend:
 
-
-
-```powershell
-
-npm.cmd run dev
-
+```sh
+docker compose down
+docker compose up -d
 ```
 
+The named volume preserves database data.
 
+Do not add -v to docker compose down unless you intend to delete
+the Docker database and all its data.
 
-Open:
+## Current scope
 
-\- http://localhost:3000/api/health
+Docker currently runs MySQL only.
+Express and React run directly on each developer's computer.
 
-\- http://localhost:3000/api/health/db
-
-
-
-The database health response should be:
-
-
-
-```json
-
-{"status":"ok","database":"connected"}
-
-```
-
-
-
-See API.md for the flight-search contract.
-
-
-
-Sample flight dates are fixed in December 2026. Searches reject past
-
-dates, so fixtures will need updating for demonstrations after those dates.
-
-
-
-\## Local files
-
-
-
-Do not commit:
-
-\- .env
-
-\- node\_modules/
-
-\- mysql-public-key.pem
-
-
-
-The SQL files do not create app accounts or contain their passwords.
-
-Frontend proxy/CORS integration is still to be configured with the
-
-frontend developer.
-
+Each developer has an independent local database.
+GitHub stores source code and SQL files, not the running database.

@@ -4,9 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test test/*.test.js",
     "start": "node --env-file=.env src/server.js",
-    "dev": "node --env-file=.env --watch src/server.js"
+    "dev": "node --env-file=.env --watch src/server.js",
+    "test:integration": "node scripts/run-integration.js",
+    "seed:test-account": "node --env-file=.env scripts/seed-test-account.js"
   },
   "keywords": [],
   "author": "",

@@ -1,0 +1,19 @@
+name: resky-booking-tests
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: isolated_test_root
+      MYSQL_DATABASE: resky
+      MYSQL_USER: resky_app
+      MYSQL_PASSWORD: isolated_test_app
+    command: ["--default-time-zone=+00:00"]
+    ports:
+      - "127.0.0.1:13317:3306"
+    volumes:
+      - ../database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=TCP -h 127.0.0.1 -u $$MYSQL_USER resky -Nse 'SELECT COUNT(*) FROM seat_claims'"]
+      interval: 3s
+      timeout: 5s
+      retries: 60

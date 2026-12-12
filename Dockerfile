@@ -3,6 +3,7 @@ WORKDIR /app
 COPY backend/package*.json ./
 RUN npm ci --omit=dev
 COPY backend/src ./src
+COPY backend/scripts ./scripts
 CMD ["node", "src/server.js"]
 
 FROM node:22-bookworm-slim AS frontend

@@ -12,6 +12,8 @@ export const pool = mysql.createPool({
     ? undefined
     : readFileSync(new URL('../mysql-public-key.pem', import.meta.url), 'utf8'),
   waitForConnections: true,
+  // Explicit opt-in for the isolated local Compose network; never enable remotely.
+  allowPublicKeyRetrieval: process.env.DB_ALLOW_UNPINNED_SERVER_KEY === 'true',
   connectionLimit: 10,
   timezone: 'Z',
 });
