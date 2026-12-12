@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { formatFlightTimes } from '../shared/airportData.js';
 import { bookingCategory } from './bookingCategory.js';
 import { quoteSegmentCancellation, quoteWholeBookingCancellation } from './segmentCancellation.js';
 import { quotePassengerCancellation } from './passengerCancellation.js';
@@ -200,7 +201,7 @@ export default function MyBookings({
                       return (
                         <section key={flight.id}>
                           <h2>{direction} · {flight.from} → {flight.to}</h2>
-                          <p>{flight.number} · {date} · {flight.start} – {flight.end} (local times)</p>
+                          <p>{flight.number} · {date} · {formatFlightTimes(flight)}</p>
                           <ul>
                             {passengers.map(({ name, seat, status }) => (
                               <li key={seat}>{name} · Seat {seat} · {status}</li>

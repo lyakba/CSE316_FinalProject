@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { formatFlightTimes } from '../shared/airportData.js';
 import './passenger.css';
 import SeatSelection from './SeatSelection.jsx';
 import BookingReview from './BookingReview.jsx';
@@ -109,7 +110,7 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
             {flights.map(({ flight, date }, index) => (
               <article className="leg-card" key={flight.id}>
                 <strong>{index === 0 ? 'Outbound' : 'Return'} · {flight.from} → {flight.to}</strong>
-                <p>{date} · {flight.start} – {flight.end} (local times)</p>
+                <p>{date} · {formatFlightTimes(flight)}</p>
                 <small>{flight.number} · Economy</small>
               </article>
             ))}

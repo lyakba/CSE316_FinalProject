@@ -10,7 +10,7 @@ import { isReturnAfterArrival } from './itinerary.js';
 import AuthForm from '../auth/AuthForm.jsx';
 import FlightAdministration from '../admin/FlightAdministration.jsx';
 import { createAdminPreview } from '../admin/flightAdministration.js';
-import { airports } from '../shared/airportData.js';
+import { airports, formatFlightTimes } from '../shared/airportData.js';
 import PassengerDetails from '../checkout/PassengerDetails.jsx';
 import MyBookings from '../bookings/MyBookings.jsx';
 import { cancelBookingSegment, cancelWholeBooking } from '../bookings/segmentCancellation.js';
@@ -32,9 +32,6 @@ const demoLogin = previewEnabled ? {
   },
 } : undefined;
 
-// All Regions may return airports outside the form's preset options.
-const zone = (code, timestamp) => airports[code]?.zone
-  ?? (timestamp.endsWith('Z') ? 'UTC' : 'UTC' + timestamp.slice(-6));
 const money = (amount) => 'KRW ' + amount.toLocaleString('en-US');
 
 // Airport options are shared by the origin and destination selectors.
@@ -87,7 +84,7 @@ function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy
           <article className="flight" key={flight.id}>
             <div>
               <strong>{flight.from} → {flight.to}</strong>
-              <p>{flight.start} {zone(flight.from, flight.departureAt)} – {flight.end} {zone(flight.to, flight.arrivalAt)} · {flight.duration} min</p>
+              <p>{formatFlightTimes(flight)} · {flight.duration} min</p>
               <small>{flight.number} · {flight.aircraft} · Economy</small>
             </div>
             <div>

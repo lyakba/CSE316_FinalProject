@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { formatFlightTimes } from '../shared/airportData.js';
 import { searchFlightLeg } from '../search/flightApi.js';
 
 const money = amount => 'KRW ' + amount.toLocaleString('en-US');
@@ -124,7 +125,7 @@ export default function BookingReview({ flights, names, assignments, email, onBa
           {flights.map(({ flight, date }, legIndex) => (
             <article className="leg-card" key={flight.id}>
               <h2>{legIndex === 0 ? 'Outbound' : 'Return'} · {flight.from} → {flight.to}</h2>
-              <p>{flight.number} · {date} · {flight.start} – {flight.end} (local times)</p>
+              <p>{flight.number} · {date} · {formatFlightTimes(flight)}</p>
               <p>{money(fares[legIndex])} per passenger</p>
               <ul>
                 {names.map((name, index) => (
