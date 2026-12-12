@@ -1,19 +1,42 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { seatLetters, seatRows } from '../shared/aircraft.js';
+import { fetchSeats } from './bookingApi.js';
 import './seats.css';
 
 // Test Plan 6-2 uses 1A as occupied. Replace the fixture with server seat states at integration.
 const previewOccupied = new Set(['1A']);
 
-export default function SeatSelection({ flights, names, assignments, onAssignmentsChange, onContinue }) {
+export default function SeatSelection({ flights, names, assignments, onAssignmentsChange, onContinue, serverBooking, holding, inventoryVersion }) {
   const [leg, setLeg] = useState(0);
   const [traveler, setTraveler] = useState(0);
   const [error, setError] = useState('');
   const { flight, date } = flights[leg];
   const seats = assignments[leg];
+  const [inventory, setInventory] = useState(null);
+  const [inventoryError, setInventoryError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    if (!serverBooking) return;
+    const request = new AbortController();
+    setInventory(null);
+    setInventoryError('');
+    fetchSeats(flight.id, AbortSignal.any([request.signal, AbortSignal.timeout(10000)])).then(data => {
+      if (!request.signal.aborted) setInventory(new Map(data.seats.map(seat => [seat.seatNumber, seat])));
+    }).catch(() => {
+      if (!request.signal.aborted) setInventoryError('Could not load seats. Try again.');
+    });
+    return () => request.abort();
+  }, [flight.id, serverBooking, inventoryVersion, refresh]);
+
+  function seatUnavailable(seat) {
+    if (!serverBooking) return previewOccupied.has(seat);
+    const record = inventory?.get(seat);
+    return record?.status !== 'available' && !record?.heldByYou;
+  }
 
   function selectSeat(seat) {
-    if (previewOccupied.has(seat)) {
+    if (seatUnavailable(seat)) {
       setError(seat + ' is occupied. Choose an available seat.');
       return;
     }
@@ -58,7 +81,11 @@ export default function SeatSelection({ flights, names, assignments, onAssignmen
 
   return (
     <section className="seat-page">
-      <p>Preview seat availability · No seats are held.</p>
+      <p>{serverBooking ? 'Your seat is held when you continue to review.' : 'Preview seat availability · No seats are held.'}</p>
+      {serverBooking && !inventory && !inventoryError && <p role="status">Loading seats…</p>}
+      {inventoryError && <div><p role="alert">{inventoryError}</p>
+        <button type="button" className="ghost" onClick={() => setRefresh(value => value + 1)}>Try again</button>
+      </div>}
       <div className="flight-tabs" role="group" aria-label="Flight segment">
         {flights.map(({ flight: segment }, index) => (
           <button type="button" key={segment.id} aria-pressed={leg === index}
@@ -93,7 +120,7 @@ export default function SeatSelection({ flights, names, assignments, onAssignmen
             <div className="seat-row" key={row}>
               {seatLetters.map(letter => {
                 const seat = row + letter;
-                const occupied = previewOccupied.has(seat);
+                const occupied = seatUnavailable(seat);
                 const owner = seats.indexOf(seat);
                 const assigned = owner !== -1;
                 const state = occupied ? 'occupied' : assigned ? 'assigned' : '';
@@ -101,7 +128,7 @@ export default function SeatSelection({ flights, names, assignments, onAssignmen
                 if (occupied) description = 'occupied';
                 else if (assigned) description = 'selected by ' + names[owner];
                 return (
-                  <button type="button" className={state} key={seat}
+                  <button type="button" className={state} key={seat} disabled={holding || (serverBooking && !inventory)}
                     aria-label={seat + ', ' + description} aria-pressed={seats[traveler] === seat}
                     onClick={() => selectSeat(seat)}>{seat}</button>
                 );
@@ -110,7 +137,9 @@ export default function SeatSelection({ flights, names, assignments, onAssignmen
           ))}
         </div>
       </div>
-      <button className="action" onClick={continueToReview}>Continue to review</button>
+      <button className="action" onClick={continueToReview} disabled={holding || (serverBooking && !inventory)}>
+        {holding ? 'Holding seat…' : 'Continue to review'}
+      </button>
     </section>
   );
 }

@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { formatFlightTimes } from '../shared/airportData.js';
+import { purchaseBooking } from './bookingApi.js';
 import { searchFlightLeg } from '../search/flightApi.js';
 
 const money = amount => 'KRW ' + amount.toLocaleString('en-US');
 
-export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings, onCheckingChange }) {
-  const [demoReference, setDemoReference] = useState(null);
+export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings, onCheckingChange, hold, onRenewHold, onReselectSeat, renewing }) {
+  const [reference, setReference] = useState(null);
 
-  const [fares, setFares] = useState(() => flights.map(({ flight }) => flight.fare));
+  const [fares, setFares] = useState(() => flights.map(({ flight }) => hold?.quote.farePerPassenger ?? flight.fare));
   const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState(null);
   const activeCheck = useRef(null);
@@ -25,8 +26,24 @@ export default function BookingReview({ flights, names, assignments, email, onBa
     setNotice(null);
 
     try {
-      // Reuse search until the backend provides a checkout quote endpoint.
       const signal = AbortSignal.any([check.signal, AbortSignal.timeout(10000)]);
+      if (hold) {
+        const booking = await purchaseBooking({
+          holdId: hold.holdId,
+          holdVersion: hold.version,
+          passengerName: names[0],
+          contactEmail: email,
+          acceptedTotalKrw: hold.quote.totalFare,
+        // Each hold has one purchase key, even when the review section is reopened.
+        }, hold.holdId, signal);
+        if (!check.signal.aborted) {
+          setReference(booking.reference);
+          onBookingConfirmed(booking);
+        }
+        return;
+      }
+
+      // Preview purchases still recheck the current fare via search.
       const checks = await Promise.allSettled(flights.map(async ({ flight, date }, index) => {
         const results = await searchFlightLeg({
           origin: flight.from,
@@ -88,12 +105,23 @@ export default function BookingReview({ flights, names, assignments, email, onBa
           })),
         })),
       });
-      setDemoReference(reference);
+      setReference(reference);
     } catch (error) {
       if (check.signal.aborted) return;
+      if (hold && error.code) {
+        const renew = ['HOLD_EXPIRED', 'HOLD_NOT_FOUND', 'HOLD_VERSION_MISMATCH', 'FARE_CHANGED'].includes(error.code);
+        let kind = 'retry';
+        if (renew) kind = 'renew';
+        if (error.code === 'SEAT_UNAVAILABLE') kind = 'seat';
+        if (error.code === 'FLIGHT_UNAVAILABLE') kind = 'unavailable';
+        setNotice({ kind, message: error.message });
+        return;
+      }
       setNotice({
         kind: 'retry',
-        message: error.name === 'TimeoutError'
+        message: hold
+          ? 'Purchase status could not be verified. Retry to recover the same confirmation.'
+          : error.name === 'TimeoutError'
           ? 'The fare check timed out. Your passenger details and seats are still here.'
           : 'We could not check the current fares. Your passenger details and seats are still here.',
       });
@@ -108,15 +136,16 @@ export default function BookingReview({ flights, names, assignments, email, onBa
 
   return (
     <section className="booking-review" aria-labelledby="booking-review-heading">
-      {!demoReference && <button type="button" className="ghost" onClick={onBack} disabled={checking}>Back to seats</button>}
+      {!reference && <button type="button" className="ghost" onClick={onBack} disabled={checking || renewing}>Back to seats</button>}
       <h3 id="booking-review-heading">
-        {demoReference ? 'Simulated purchase complete' : 'Review your itinerary'}
+        {reference ? 'Simulated purchase complete' : 'Review your itinerary'}
       </h3>
-      <p>Checkout preview. No seats are held or saved to the server.</p>
-      {demoReference && (
+      <p>{hold ? 'Simulated payment. The server holds your seat for five minutes.'
+        : 'Checkout preview. No seats are held or saved to the server.'}</p>
+      {reference && (
         <div role="status">
-          <p><strong>Status:</strong> Confirmed in preview</p>
-          <p><strong>Demo reference:</strong> <span style={{ overflowWrap: 'anywhere' }}>{demoReference}</span></p>
+          <p><strong>Status:</strong> {hold ? 'Confirmed' : 'Confirmed in preview'}</p>
+          <p><strong>{hold ? 'Booking reference:' : 'Demo reference:'}</strong> <span style={{ overflowWrap: 'anywhere' }}>{reference}</span></p>
           <button type="button" className="action" onClick={onViewBookings}>View My Bookings</button>
         </div>
       )}
@@ -137,17 +166,23 @@ export default function BookingReview({ flights, names, assignments, email, onBa
           <p><strong>Booking contact email:</strong> {email}</p>
         </div>
         <aside className="fare-summary">
-          <h2>{demoReference ? 'Simulated total' : 'Estimated total'}</h2>
+          <h2>{reference ? 'Simulated total' : 'Estimated total'}</h2>
           <strong>{money(total)}</strong>
           {notice && <p role="alert">{notice.message}</p>}
           <p>{names.length} {names.length === 1 ? 'passenger' : 'passengers'}</p>
-          {!demoReference && (notice?.kind === 'unavailable' ? (
+          {!reference && (notice?.kind === 'renew' ? (
+            <button type="button" className="action" onClick={onRenewHold} disabled={renewing}>
+              {renewing ? 'Holding seat…' : 'Refresh seat hold and fare'}
+            </button>
+          ) : notice?.kind === 'seat' ? (
+            <button type="button" className="action" onClick={onReselectSeat}>Choose another seat</button>
+          ) : notice?.kind === 'unavailable' ? (
             <button type="button" className="action" onClick={onChooseFlights}>
               Back to flight selection
             </button>
           ) : (
             <button type="button" className="action" onClick={simulatePurchase} disabled={checking}>
-              {checking ? 'Checking current fares…' : notice?.kind === 'retry' ? 'Try again' : 'Simulate Purchase'}
+              {checking ? (hold ? 'Confirming purchase…' : 'Checking current fares…') : notice?.kind === 'retry' ? 'Try again' : 'Simulate Purchase'}
             </button>
           ))}
         </aside>

@@ -14,6 +14,7 @@ import { createAdminPreview } from '../admin/flightAdministration.js';
 import { airports, formatFlightTimes } from '../shared/airportData.js';
 import PassengerDetails from '../checkout/PassengerDetails.jsx';
 import MyBookings from '../bookings/MyBookings.jsx';
+import ServerBookings from '../bookings/ServerBookings.jsx';
 import { cancelBookingSegment, cancelWholeBooking } from '../bookings/segmentCancellation.js';
 import { cancelBookingPassengers } from '../bookings/passengerCancellation.js';
 
@@ -288,7 +289,7 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservatio
     if (returnFlight) flights.push({ flight: returnFlight, date: results.returnDate });
     return <PassengerDetails flights={flights} count={Number(passengers)} total={money(total)}
       onBack={() => onChangeScreen('search')}
-      onBookingConfirmed={onBookingConfirmed}
+      onBookingConfirmed={onBookingConfirmed} serverBooking={!previewEnabled}
       onViewBookings={() => onChangeScreen('bookings')}
       onChooseFlights={() => {
         onChangeScreen('search');
@@ -420,9 +421,13 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservatio
                   <p>Flight total for {passengers} {Number(passengers) === 1 ? 'passenger' : 'passengers'}: <strong>{money(total)}</strong></p>
                 )}
                 {itineraryComplete && (
-                  <p><button type="button" className="action" onClick={() => onChangeScreen('passengers')}>
+                  <p><button type="button" className="action" disabled={!previewEnabled && (trip !== 'one' || Number(passengers) !== 1)}
+                    onClick={() => onChangeScreen('passengers')}>
                     Continue to reservation
                   </button></p>
+                )}
+                {!previewEnabled && itineraryComplete && (trip !== 'one' || Number(passengers) !== 1) && (
+                  <p>Online booking currently supports one passenger on a one-way flight. Open the ReSky demo to try other itineraries.</p>
                 )}
                 <small>Selection is temporary. No seats are reserved yet.</small>
               </section>
@@ -469,11 +474,6 @@ function App() {
   const [passports, setPassports] = useState({});
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const path = screenPaths[screen] ?? '/';
-    if (url.pathname !== path) url.hash = '';
-    url.pathname = path;
-  useEffect(() => {
     if (previewEnabled) return;
     const request = new AbortController();
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
@@ -496,6 +496,11 @@ function App() {
     return () => request.abort();
   }, [initial]);
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const path = screenPaths[screen] ?? '/';
+    if (url.pathname !== path) url.hash = '';
+    url.pathname = path;
 
     // Retain the login intent on reload without putting itinerary details in the URL.
     if (showingAuth && (destination === 'passengers' || destination === 'reservation-link')) {
@@ -624,18 +629,19 @@ function App() {
         </>,
         document.getElementById('booking-nav'),
       )}
+      {logoutError && <p role="alert">{logoutError}</p>}
       <div hidden={showingAuth || showingAdmin || screen === 'bookings'}>
         <Search showPassengers={screen === 'passengers'} onChangeScreen={openScreen}
           onBookingConfirmed={addBooking} reservationNotice={reservationNotice} />
       </div>
       {showingAuth && (
-      {logoutError && <p role="alert">{logoutError}</p>}
         <AuthForm key={screen} screen={screen} destination={destination} onChangeScreen={showScreen}
           demoLogin={demoLogin} onLoginSuccess={completeLogin} onRegistrationSuccess={completeRegistration}
           registeredEmail={registeredEmail} checkingSession={checkingSession} />
       )}
       {showingAdmin && <FlightAdministration state={adminPreview} setState={setAdminPreview} />}
-      {screen === 'bookings' && (
+      {screen === 'bookings' && !previewEnabled && <ServerBookings onSearch={() => showScreen('search')} />}
+      {screen === 'bookings' && previewEnabled && (
         <MyBookings bookings={bookings} passports={passports} onSavePassport={savePassport}
           onSearch={() => showScreen('search')}
           onCancelSegment={cancelSegment} onCancelPassengers={cancelPassengers} onCancelBooking={cancelBooking} />
