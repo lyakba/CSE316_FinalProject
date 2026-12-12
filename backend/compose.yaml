@@ -14,6 +14,8 @@ services:
       - mysql_docker_data:/var/lib/mysql
       - ./database/001_initial.sql:/docker-entrypoint-initdb.d/001_initial.sql:ro
       - ./database/002_more_sample_flights.sql:/docker-entrypoint-initdb.d/002_more_sample_flights.sql:ro
+      - ./database/004_booking_foundation.sql:/docker-entrypoint-initdb.d/004_booking_foundation.sql:ro
+      - ./database/005_sessions.sql:/docker-entrypoint-initdb.d/005_sessions.sql:ro
     healthcheck:
       test:
         - CMD-SHELL

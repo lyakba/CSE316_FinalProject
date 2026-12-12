@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { pool } from './db.js';
 
-export const flightsRouter = Router();
+export function createFlightsRouter(pool) {
+const flightsRouter = Router();
 
 flightsRouter.get('/', async (req, res) => {
   const { origin, destination, departureDate, passengers } = req.query;
@@ -109,6 +109,11 @@ flightsRouter.get('/', async (req, res) => {
            SELECT COUNT(*)
            FROM flight_seats AS s
            WHERE s.flight_id = f.id
+             AND NOT EXISTS (
+               SELECT 1 FROM seat_claims AS c
+               WHERE c.flight_id = s.flight_id AND c.seat_number = s.seat_number
+                 AND (c.booking_item_id IS NOT NULL OR c.expires_at > UTC_TIMESTAMP(3))
+             )
          ) AS availableSeats
        FROM flights AS f
        JOIN aircraft AS a ON a.id = f.aircraft_id
@@ -150,3 +155,6 @@ flightsRouter.get('/', async (req, res) => {
     });
   }
 });
+
+return flightsRouter;
+}

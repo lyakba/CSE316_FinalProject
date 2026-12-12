@@ -1,39 +1,12 @@
-import express from 'express';
-import { flightsRouter } from './flights.js';
+import { createApp } from './app.js';
+import { createFlightsRouter } from './flights.js';
 import { pool } from './db.js';
 
-const app = express();
 const port = Number(process.env.PORT || 3000);
+const allowedOrigins = process.env.APP_ORIGINS?.split(',').map(origin => origin.trim());
+const app = createApp(pool, { flightsRouter: createFlightsRouter(pool), allowedOrigins });
+const server = app.listen(port, () => console.log(`ReSky API running at http://localhost:${port}`));
 
-app.disable('x-powered-by');
-app.use(express.json());
-app.use('/api/flights', flightsRouter);
-
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    service: 'ReSky API',
-  });
-});
-
-app.get('/api/health/db', async (req, res) => {
-  try {
-    await pool.query('SELECT 1');
-
-    res.json({
-      status: 'ok',
-      database: 'connected',
-    });
-  } catch (error) {
-    console.error('Database connection failed:', error.code);
-
-    res.status(503).json({
-      status: 'error',
-      database: 'unavailable',
-    });
-  }
-});
-
-app.listen(port, () => {
-  console.log(`ReSky API running at http://localhost:${port}`);
-});
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.once(signal, () => server.close(async () => { await pool.end(); process.exit(0); }));
+}
