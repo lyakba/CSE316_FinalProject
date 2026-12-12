@@ -157,10 +157,12 @@ export default function MyBookings({
           {visibleBookings.map(booking => {
             const passengers = new Map(booking.segments.flatMap(segment =>
               segment.passengers.map(person => [person.id, person.name])));
-            const eligiblePassengers = [...passengers]
+            const isSoloBooking = passengers.size === 1;
+            // For one traveler, cancelling the passenger is the same as cancelling the booking.
+            const eligiblePassengers = isSoloBooking ? [] : [...passengers]
               .filter(([id]) => quotePassengerCancellation(booking, id, now));
             const arrivalDate = passportArrivalDate(booking.segments);
-            const wholeBookingQuote = booking.segments.length === 2
+            const wholeBookingQuote = isSoloBooking || booking.segments.length === 2
               ? quoteWholeBookingCancellation(booking, now)
               : null;
             return (
