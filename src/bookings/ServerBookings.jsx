@@ -25,6 +25,7 @@ function useBookingData(reference) {
       if (!request.signal.aborted) setResult({ data });
     }).catch(error => {
       if (!request.signal.aborted) setResult({
+        sessionExpired: error.code === 'AUTH_REQUIRED',
         error: error.name === 'TimeoutError' ? 'Booking lookup timed out.' : error.message,
       });
     });
@@ -37,17 +38,19 @@ function useBookingData(reference) {
   } };
 }
 
-function BookingStatus({ result }) {
+function BookingStatus({ result, onSessionExpired }) {
   if (result.loading) return <p role="status">Loading bookings…</p>;
   return <div>
     <p role="alert">{result.error}</p>
-    <button type="button" className="ghost" onClick={result.retry}>Try again</button>
+    <button type="button" className="ghost" onClick={result.sessionExpired ? onSessionExpired : result.retry}>
+      {result.sessionExpired ? 'Log in again' : 'Try again'}
+    </button>
   </div>;
 }
 
-function BookingDetails({ reference }) {
+function BookingDetails({ reference, onSessionExpired }) {
   const result = useBookingData(reference);
-  if (!result.data) return <BookingStatus result={result} />;
+  if (!result.data) return <BookingStatus result={result} onSessionExpired={onSessionExpired} />;
   return result.data.segments.map(segment => (
     <section key={segment.id}>
       <h2>{segment.flightNumber} · {segment.origin} → {segment.destination}</h2>
@@ -57,7 +60,7 @@ function BookingDetails({ reference }) {
   ));
 }
 
-function BookingRecord({ booking }) {
+function BookingRecord({ booking, onSessionExpired }) {
   const [open, setOpen] = useState(false);
   return (
     <details className="leg-card booking-card" onToggle={event => setOpen(event.currentTarget.open)}>
@@ -66,20 +69,20 @@ function BookingRecord({ booking }) {
         <span className="booking-status">{booking.status}</span>
         <span>{money(booking.totalPaidKrw)}</span>
       </summary>
-      {open && <BookingDetails reference={booking.reference} />}
+      {open && <BookingDetails reference={booking.reference} onSessionExpired={onSessionExpired} />}
     </details>
   );
 }
 
-export default function ServerBookings({ onSearch }) {
+export default function ServerBookings({ onSearch, onSessionExpired }) {
   const result = useBookingData();
   return (
     <section className="passenger-page my-bookings" aria-labelledby="server-bookings-title">
       <h1 id="server-bookings-title">My Bookings</h1>
-      {!result.data ? <BookingStatus result={result} /> : (
+      {!result.data ? <BookingStatus result={result} onSessionExpired={onSessionExpired} /> : (
         result.data.bookings.length > 0
           ? <div className="booking-list">{result.data.bookings.map(booking => (
-              <BookingRecord key={booking.reference} booking={booking} />
+              <BookingRecord key={booking.reference} booking={booking} onSessionExpired={onSessionExpired} />
             ))}</div>
           : <div className="booking-empty">
               <p role="status">You have no bookings</p>

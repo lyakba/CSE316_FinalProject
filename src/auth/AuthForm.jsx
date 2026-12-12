@@ -58,11 +58,6 @@ export default function AuthForm({
 
     form.elements.password.value = '';
     if (registering) form.elements.confirmation.value = '';
-    if (registering && demoLogin) {
-      setMessage('Switch to the regular site to create an account.');
-      return;
-    }
-
     // Ignore results when the user leaves this form during a request.
     const attempt = new AbortController();
     activeAttempt.current = attempt;
@@ -144,11 +139,11 @@ export default function AuthForm({
         </p>}
         {message && <p className="auth-message" role="status">{message}</p>}
       </form>
-      <div className="auth-links">
+      {!demoLogin && <div className="auth-links">
         <button type="button" className="ghost" onClick={() => onChangeScreen(registering ? 'login' : 'register')}>
           {registering ? 'Back to login' : 'Create an account'}
         </button>
-      </div>
+      </div>}
       {!registering && demoLogin && (
         <div className="auth-demo">
           <small>Demo accounts</small>

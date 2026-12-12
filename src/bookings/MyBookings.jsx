@@ -137,7 +137,7 @@ export default function MyBookings({
   return (
     <section className="passenger-page my-bookings" aria-labelledby="my-bookings-title">
       <h1 id="my-bookings-title">My Bookings</h1>
-      <p>Preview bookings are kept on this page until you reload.</p>
+      <p>Demo bookings are cleared when you log out or refresh.</p>
       <div className="flight-tabs" role="group" aria-label="Booking categories">
         {categories.map(label => (
           <button type="button" key={label} aria-pressed={category === label}

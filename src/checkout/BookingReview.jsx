@@ -5,7 +5,7 @@ import { searchFlightLeg } from '../search/flightApi.js';
 
 const money = amount => 'KRW ' + amount.toLocaleString('en-US');
 
-export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings, onCheckingChange, hold, onRenewHold, onReselectSeat, renewing }) {
+export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings, onCheckingChange, hold, onRenewHold, onReselectSeat, onSessionExpired, renewing }) {
   const [reference, setReference] = useState(null);
 
   const [fares, setFares] = useState(() => flights.map(({ flight }) => hold?.quote.farePerPassenger ?? flight.fare));
@@ -112,6 +112,7 @@ export default function BookingReview({ flights, names, assignments, email, onBa
         const renew = ['HOLD_EXPIRED', 'HOLD_NOT_FOUND', 'HOLD_VERSION_MISMATCH', 'FARE_CHANGED'].includes(error.code);
         let kind = 'retry';
         if (renew) kind = 'renew';
+        if (error.code === 'AUTH_REQUIRED') kind = 'login';
         if (error.code === 'SEAT_UNAVAILABLE') kind = 'seat';
         if (error.code === 'FLIGHT_UNAVAILABLE') kind = 'unavailable';
         setNotice({ kind, message: error.message });
@@ -170,7 +171,9 @@ export default function BookingReview({ flights, names, assignments, email, onBa
           <strong>{money(total)}</strong>
           {notice && <p role="alert">{notice.message}</p>}
           <p>{names.length} {names.length === 1 ? 'passenger' : 'passengers'}</p>
-          {!reference && (notice?.kind === 'renew' ? (
+          {!reference && (notice?.kind === 'login' ? (
+            <button type="button" className="action" onClick={onSessionExpired}>Log in again</button>
+          ) : notice?.kind === 'renew' ? (
             <button type="button" className="action" onClick={onRenewHold} disabled={renewing}>
               {renewing ? 'Holding seat…' : 'Refresh seat hold and fare'}
             </button>

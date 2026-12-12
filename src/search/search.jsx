@@ -18,7 +18,7 @@ import ServerBookings from '../bookings/ServerBookings.jsx';
 import { cancelBookingSegment, cancelWholeBooking } from '../bookings/segmentCancellation.js';
 import { cancelBookingPassengers } from '../bookings/passengerCancellation.js';
 
-// Preview the post-login form locally until authentication is integrated.
+// Keep demo booking and login separate from the server-backed site.
 const previewEnabled = import.meta.env.DEV && new URLSearchParams(location.search).has('passengerPreview');
 
 // Simulate a delayed login response without sending credentials to a server.
@@ -112,7 +112,7 @@ function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy
   );
 }
 
-function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservationNotice }) {
+function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservationNotice, checkingSession, onSessionExpired }) {
   // Keep the demo schedule stable while this page is open.
   const [clock] = useState(() => Date.now());
   const [trip, setTrip] = useState('round');
@@ -290,6 +290,7 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservatio
     return <PassengerDetails flights={flights} count={Number(passengers)} total={money(total)}
       onBack={() => onChangeScreen('search')}
       onBookingConfirmed={onBookingConfirmed} serverBooking={!previewEnabled}
+      onSessionExpired={() => onSessionExpired('passengers')}
       onViewBookings={() => onChangeScreen('bookings')}
       onChooseFlights={() => {
         onChangeScreen('search');
@@ -421,13 +422,14 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservatio
                   <p>Flight total for {passengers} {Number(passengers) === 1 ? 'passenger' : 'passengers'}: <strong>{money(total)}</strong></p>
                 )}
                 {itineraryComplete && (
-                  <p><button type="button" className="action" disabled={!previewEnabled && (trip !== 'one' || Number(passengers) !== 1)}
+                  <p><button type="button" className="action" disabled={checkingSession || (!previewEnabled && (trip !== 'one' || Number(passengers) !== 1))}
                     onClick={() => onChangeScreen('passengers')}>
                     Continue to reservation
                   </button></p>
                 )}
                 {!previewEnabled && itineraryComplete && (trip !== 'one' || Number(passengers) !== 1) && (
-                  <p>Online booking currently supports one passenger on a one-way flight. Open the ReSky demo to try other itineraries.</p>
+                  <p>Online booking currently supports one passenger on a one-way flight.{' '}
+                    {import.meta.env.DEV && <a href="/?passengerPreview">Try other itineraries in demo mode</a>}</p>
                 )}
                 <small>Selection is temporary. No seats are reserved yet.</small>
               </section>
@@ -439,18 +441,21 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservatio
   );
 }
 
-const screenPaths = { passengers: '/reservation', login: '/login', register: '/register' };
+const screenPaths = { passengers: '/reservation', bookings: '/my-bookings', login: '/login', register: '/register' };
 
 function initialNavigation() {
   const url = new URL(window.location.href);
   const path = url.pathname.replace(/\/$/, '');
   const isReservationLink = path === screenPaths.passengers;
-  if (isReservationLink || path === screenPaths.login || path === screenPaths.register) {
+  const next = url.searchParams.get('next');
+  const isBookingsLink = path === screenPaths.bookings;
+  if (isReservationLink || isBookingsLink || path === screenPaths.login || path === screenPaths.register) {
+    let destination = null;
+    if (isBookingsLink || next === 'bookings') destination = 'bookings';
+    if (isReservationLink || (!isBookingsLink && next === 'reservation')) destination = 'reservation-link';
     return {
-      screen: path === screenPaths.register ? 'register' : 'login',
-      destination: isReservationLink || url.searchParams.get('next') === 'reservation'
-        ? 'reservation-link'
-        : null,
+      screen: path === screenPaths.register && !previewEnabled ? 'register' : 'login',
+      destination,
     };
   }
   return { screen: 'search', destination: null };
@@ -485,7 +490,9 @@ function App() {
         setReservationNotice('Select your flights to start a reservation.');
       }
       if (initial.screen === 'login' || initial.screen === 'register') {
-        setScreen(current => current === 'login' || current === 'register' ? 'search' : current);
+        setScreen(current => current === 'login' || current === 'register'
+          ? (initial.destination === 'bookings' ? 'bookings' : 'search')
+          : current);
         setDestination(null);
       }
     }).catch(() => {
@@ -503,7 +510,9 @@ function App() {
     url.pathname = path;
 
     // Retain the login intent on reload without putting itinerary details in the URL.
-    if (showingAuth && (destination === 'passengers' || destination === 'reservation-link')) {
+    if (showingAuth && destination === 'bookings') {
+      url.searchParams.set('next', 'bookings');
+    } else if (showingAuth && (destination === 'passengers' || destination === 'reservation-link')) {
       url.searchParams.set('next', 'reservation');
     } else {
       url.searchParams.delete('next');
@@ -528,6 +537,13 @@ function App() {
 
     setDestination(null);
     showScreen(nextScreen);
+  }
+
+  function resumeAfterSessionExpiry(nextScreen) {
+    setUserRole(null);
+    setAdminPreview(null);
+    setDestination(nextScreen);
+    showScreen('login');
   }
 
   function completeLogin(role) {
@@ -600,16 +616,34 @@ function App() {
       : [booking]));
   }
 
+  function navigateToSearch(event, scrollToForm = false) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openScreen('search');
+    if (scrollToForm) {
+      window.requestAnimationFrame(() => document.getElementById('search')?.scrollIntoView());
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  const homeUrl = previewEnabled ? '/?passengerPreview' : '/';
   return (
     <>
       {createPortal(
+        <a className="logo" href={homeUrl} style={{ textDecoration: 'none' }}
+          onClick={event => navigateToSearch(event)}>ReSky</a>,
+        document.getElementById('resky-brand'),
+      )}
+      {previewEnabled && (
+        <p role="note">
+          <strong>Demo mode.</strong> Demo bookings are cleared when you log out or refresh.{' '}
+          <a href="/">Go to the database-backed site</a>
+        </p>
+      )}
+      {createPortal(
         <>
-          <a href={previewEnabled ? '/?passengerPreview#search' : '/#search'} onClick={event => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            openScreen('search');
-            window.requestAnimationFrame(() => document.getElementById('search')?.scrollIntoView());
-          }}>Search Flights</a>
+          <a href={homeUrl + '#search'} onClick={event => navigateToSearch(event, true)}>Search Flights</a>
           <button type="button" aria-current={screen === 'bookings' ? 'page' : undefined}
             disabled={checkingSession} onClick={() => openScreen('bookings')}>My Bookings</button>
           {userRole === 'admin' && (
@@ -621,9 +655,9 @@ function App() {
           ) : (
             <>
               <button type="button" aria-current={screen === 'login' ? 'page' : undefined}
-                onClick={() => openScreen('login')}>Login</button>
-              <button type="button" aria-current={screen === 'register' ? 'page' : undefined}
-                onClick={() => openScreen('register')}>Register</button>
+                disabled={checkingSession} onClick={() => openScreen('login')}>Login</button>
+              {!previewEnabled && <button type="button" aria-current={screen === 'register' ? 'page' : undefined}
+                disabled={checkingSession} onClick={() => openScreen('register')}>Register</button>}
             </>
           )}
         </>,
@@ -632,7 +666,8 @@ function App() {
       {logoutError && <p role="alert">{logoutError}</p>}
       <div hidden={showingAuth || showingAdmin || screen === 'bookings'}>
         <Search showPassengers={screen === 'passengers'} onChangeScreen={openScreen}
-          onBookingConfirmed={addBooking} reservationNotice={reservationNotice} />
+          onBookingConfirmed={addBooking} reservationNotice={reservationNotice} checkingSession={checkingSession}
+          onSessionExpired={resumeAfterSessionExpiry} />
       </div>
       {showingAuth && (
         <AuthForm key={screen} screen={screen} destination={destination} onChangeScreen={showScreen}
@@ -640,7 +675,8 @@ function App() {
           registeredEmail={registeredEmail} checkingSession={checkingSession} />
       )}
       {showingAdmin && <FlightAdministration state={adminPreview} setState={setAdminPreview} />}
-      {screen === 'bookings' && !previewEnabled && <ServerBookings onSearch={() => showScreen('search')} />}
+      {screen === 'bookings' && !previewEnabled && <ServerBookings onSearch={() => showScreen('search')}
+        onSessionExpired={() => resumeAfterSessionExpiry('bookings')} />}
       {screen === 'bookings' && previewEnabled && (
         <MyBookings bookings={bookings} passports={passports} onSavePassport={savePassport}
           onSearch={() => showScreen('search')}

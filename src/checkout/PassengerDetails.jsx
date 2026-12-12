@@ -22,7 +22,7 @@ function BookingStep({ title, open, disabled, onOpen, children }) {
   );
 }
 
-export default function PassengerDetails({ flights, count, total, onBack, onChooseFlights, onBookingConfirmed, onViewBookings, serverBooking }) {
+export default function PassengerDetails({ flights, count, total, onBack, onChooseFlights, onBookingConfirmed, onViewBookings, serverBooking, onSessionExpired }) {
   const [checked, setChecked] = useState(false);
   const [step, setStep] = useState('details');
   const [names, setNames] = useState([]);
@@ -33,6 +33,7 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
   const [complete, setComplete] = useState(false);
   const [hold, setHold] = useState(null);
   const [holdError, setHoldError] = useState('');
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [holding, setHolding] = useState(false);
   const [inventoryVersion, setInventoryVersion] = useState(0);
   const currentHold = useRef(null);
@@ -105,6 +106,7 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
     } catch (error) {
       if (!request.signal.aborted) {
         setHoldError(error.name === 'TimeoutError' ? 'The seat hold timed out. Try again.' : error.message);
+        if (error.code === 'AUTH_REQUIRED') setSessionExpired(true);
         if (error.code === 'SEAT_UNAVAILABLE') {
           setAssignments([['']]);
           setInventoryVersion(value => value + 1);
@@ -162,8 +164,9 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
           <BookingStep title="Seat selection" open={step === 'seats'} disabled={!detailsReady || locked}
             onOpen={() => openStep('seats')}>
             {holdError && <p role="alert">{holdError}</p>}
+            {sessionExpired && <button type="button" className="action" onClick={onSessionExpired}>Log in again</button>}
             {names.length > 0 && <SeatSelection flights={flights} names={names} assignments={assignments}
-              serverBooking={serverBooking} holding={holding} inventoryVersion={inventoryVersion}
+              serverBooking={serverBooking} holding={holding || sessionExpired} inventoryVersion={inventoryVersion}
               onAssignmentsChange={updated => {
                 setAssignments(updated);
                 setHoldError('');
@@ -175,7 +178,7 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
             disabled={!reviewReady || locked} onOpen={() => openStep('review')}>
             {step === 'review' && (!serverBooking || hold) && <BookingReview key={hold?.holdId}
               flights={flights} names={names} assignments={assignments} hold={hold}
-              email={email} onBack={() => openStep('seats')} onChooseFlights={onChooseFlights}
+              email={email} onSessionExpired={onSessionExpired} onBack={() => openStep('seats')} onChooseFlights={onChooseFlights}
               onRenewHold={() => continueToReview({ replaceHold: true })} renewing={holding}
               onReselectSeat={() => {
                 setAssignments([['']]);
