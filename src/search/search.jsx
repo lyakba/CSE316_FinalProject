@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { screens } from './app.js';
@@ -113,7 +113,7 @@ function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy
   );
 }
 
-function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
+function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservationNotice }) {
   // Keep the demo schedule stable while this page is open.
   const [clock] = useState(() => Date.now());
   const [trip, setTrip] = useState('round');
@@ -300,6 +300,7 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
 
   return (
     <div className="searchpanel">
+      {reservationNotice && <p role="status">{reservationNotice}</p>}
       <form id="search" noValidate onSubmit={submitSearch} onChange={clearSearch}>
         <fieldset>
           <legend>Trip type</legend>
@@ -435,9 +436,28 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
   );
 }
 
+const screenPaths = { passengers: '/reservation', login: '/login', register: '/register' };
+
+function initialNavigation() {
+  const url = new URL(window.location.href);
+  const path = url.pathname.replace(/\/$/, '');
+  const isReservationLink = path === screenPaths.passengers;
+  if (isReservationLink || path === screenPaths.login || path === screenPaths.register) {
+    return {
+      screen: path === screenPaths.register ? 'register' : 'login',
+      destination: isReservationLink || url.searchParams.get('next') === 'reservation'
+        ? 'reservation-link'
+        : null,
+    };
+  }
+  return { screen: 'search', destination: null };
+}
+
 function App() {
-  const [screen, setScreen] = useState('search');
-  const [destination, setDestination] = useState(null);
+  const [initial] = useState(initialNavigation);
+  const [screen, setScreen] = useState(initial.screen);
+  const [destination, setDestination] = useState(initial.destination);
+  const [reservationNotice, setReservationNotice] = useState('');
   const [previewRole, setPreviewRole] = useState(null);
   const [adminPreview, setAdminPreview] = useState(null);
   const showingAdmin = screen === 'admin' && previewRole === 'admin';
@@ -445,6 +465,21 @@ function App() {
   // Checkout and My Bookings share this preview state. Keep personal data out of browser storage.
   const [bookings, setBookings] = useState([]);
   const [passports, setPassports] = useState({});
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const path = screenPaths[screen] ?? '/';
+    if (url.pathname !== path) url.hash = '';
+    url.pathname = path;
+
+    // Retain the login intent on reload without putting itinerary details in the URL.
+    if (showingAuth && (destination === 'passengers' || destination === 'reservation-link')) {
+      url.searchParams.set('next', 'reservation');
+    } else {
+      url.searchParams.delete('next');
+    }
+    if (url.href !== window.location.href) window.history.replaceState(null, '', url);
+  }, [screen, destination, showingAuth]);
 
   function showScreen(nextScreen) {
     setScreen(nextScreen);
@@ -454,6 +489,7 @@ function App() {
   // Keep Search mounted so signing in can resume the selected itinerary.
   function openScreen(nextScreen) {
     if (nextScreen === 'admin' && previewRole !== 'admin') return;
+    setReservationNotice('');
     if ((nextScreen === 'passengers' || nextScreen === 'bookings') && !previewRole) {
       setDestination(nextScreen);
       showScreen('login');
@@ -467,7 +503,13 @@ function App() {
   function previewLogin(role) {
     setPreviewRole(role);
     if (role === 'admin') setAdminPreview(createAdminPreview());
-    showScreen(destination ?? 'search');
+    // A direct link has no in-memory flight selection to resume.
+    if (destination === 'reservation-link') {
+      setReservationNotice('Select your flights to start a reservation.');
+      showScreen('search');
+    } else {
+      showScreen(destination ?? 'search');
+    }
     setDestination(null);
   }
 
@@ -513,7 +555,12 @@ function App() {
     <>
       {createPortal(
         <>
-          <a href="#search" onClick={() => openScreen('search')}>Search Flights</a>
+          <a href={previewEnabled ? '/?passengerPreview#search' : '/#search'} onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            openScreen('search');
+            window.requestAnimationFrame(() => document.getElementById('search')?.scrollIntoView());
+          }}>Search Flights</a>
           <button type="button" aria-current={screen === 'bookings' ? 'page' : undefined}
             onClick={() => openScreen('bookings')}>My Bookings</button>
           {previewRole === 'admin' && (
@@ -535,7 +582,7 @@ function App() {
       )}
       <div hidden={showingAuth || showingAdmin || screen === 'bookings'}>
         <Search showPassengers={screen === 'passengers'} onChangeScreen={openScreen}
-          onBookingConfirmed={addBooking} />
+          onBookingConfirmed={addBooking} reservationNotice={reservationNotice} />
       </div>
       {showingAuth && (
         <AuthForm key={screen} screen={screen} destination={destination} onChangeScreen={showScreen}
