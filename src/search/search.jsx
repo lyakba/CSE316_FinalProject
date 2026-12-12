@@ -8,6 +8,7 @@ import { filterByPrice } from './priceFilter.js';
 import { isReturnAfterArrival } from './itinerary.js';
 
 import AuthForm from '../auth/AuthForm.jsx';
+import { getSession, signOut } from '../auth/authApi.js';
 import FlightAdministration from '../admin/FlightAdministration.jsx';
 import { createAdminPreview } from '../admin/flightAdministration.js';
 import { airports, formatFlightTimes } from '../shared/airportData.js';
@@ -455,9 +456,13 @@ function App() {
   const [screen, setScreen] = useState(initial.screen);
   const [destination, setDestination] = useState(initial.destination);
   const [reservationNotice, setReservationNotice] = useState('');
-  const [previewRole, setPreviewRole] = useState(null);
+  const [userRole, setUserRole] = useState(null);
+  const [checkingSession, setCheckingSession] = useState(!previewEnabled);
+  const [registeredEmail, setRegisteredEmail] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const [adminPreview, setAdminPreview] = useState(null);
-  const showingAdmin = screen === 'admin' && previewRole === 'admin';
+  const showingAdmin = screen === 'admin' && userRole === 'admin';
   const showingAuth = screen === 'login' || screen === 'register';
   // Checkout and My Bookings share this preview state. Keep personal data out of browser storage.
   const [bookings, setBookings] = useState([]);
@@ -468,6 +473,29 @@ function App() {
     const path = screenPaths[screen] ?? '/';
     if (url.pathname !== path) url.hash = '';
     url.pathname = path;
+  useEffect(() => {
+    if (previewEnabled) return;
+    const request = new AbortController();
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
+    getSession(signal).then(({ user }) => {
+      if (request.signal.aborted || !user) return;
+      setUserRole(user.role);
+      if (user.role === 'admin') setAdminPreview(createAdminPreview());
+      if (initial.destination === 'reservation-link') {
+        setReservationNotice('Select your flights to start a reservation.');
+      }
+      if (initial.screen === 'login' || initial.screen === 'register') {
+        setScreen(current => current === 'login' || current === 'register' ? 'search' : current);
+        setDestination(null);
+      }
+    }).catch(() => {
+      // A failed restore leaves the login form available so the user can retry.
+    }).finally(() => {
+      if (!request.signal.aborted) setCheckingSession(false);
+    });
+    return () => request.abort();
+  }, [initial]);
+
 
     // Retain the login intent on reload without putting itinerary details in the URL.
     if (showingAuth && (destination === 'passengers' || destination === 'reservation-link')) {
@@ -485,9 +513,9 @@ function App() {
 
   // Keep Search mounted so signing in can resume the selected itinerary.
   function openScreen(nextScreen) {
-    if (nextScreen === 'admin' && previewRole !== 'admin') return;
+    if (nextScreen === 'admin' && userRole !== 'admin') return;
     setReservationNotice('');
-    if ((nextScreen === 'passengers' || nextScreen === 'bookings') && !previewRole) {
+    if ((nextScreen === 'passengers' || nextScreen === 'bookings') && !userRole) {
       setDestination(nextScreen);
       showScreen('login');
       return;
@@ -497,8 +525,9 @@ function App() {
     showScreen(nextScreen);
   }
 
-  function previewLogin(role) {
-    setPreviewRole(role);
+  function completeLogin(role) {
+    setRegisteredEmail('');
+    setUserRole(role);
     if (role === 'admin') setAdminPreview(createAdminPreview());
     // A direct link has no in-memory flight selection to resume.
     if (destination === 'reservation-link') {
@@ -510,8 +539,26 @@ function App() {
     setDestination(null);
   }
 
-  function logout() {
-    setPreviewRole(null);
+  function completeRegistration(email) {
+    setRegisteredEmail(email);
+    showScreen('login');
+  }
+
+  async function logout() {
+    if (signingOut) return;
+    setLogoutError('');
+    if (!previewEnabled) {
+      setSigningOut(true);
+      try {
+        await signOut(AbortSignal.timeout(10000));
+      } catch {
+        setLogoutError('Could not sign out. Try again.');
+        return;
+      } finally {
+        setSigningOut(false);
+      }
+    }
+    setUserRole(null);
     setAdminPreview(null);
     setBookings([]);
     setPassports({});
@@ -559,13 +606,13 @@ function App() {
             window.requestAnimationFrame(() => document.getElementById('search')?.scrollIntoView());
           }}>Search Flights</a>
           <button type="button" aria-current={screen === 'bookings' ? 'page' : undefined}
-            onClick={() => openScreen('bookings')}>My Bookings</button>
-          {previewRole === 'admin' && (
+            disabled={checkingSession} onClick={() => openScreen('bookings')}>My Bookings</button>
+          {userRole === 'admin' && (
             <button type="button" aria-current={showingAdmin ? 'page' : undefined}
               onClick={() => openScreen('admin')}>Flight Administration</button>
           )}
-          {previewRole ? (
-            <button type="button" onClick={logout}>Logout</button>
+          {userRole ? (
+            <button type="button" onClick={logout} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Logout'}</button>
           ) : (
             <>
               <button type="button" aria-current={screen === 'login' ? 'page' : undefined}
@@ -582,8 +629,10 @@ function App() {
           onBookingConfirmed={addBooking} reservationNotice={reservationNotice} />
       </div>
       {showingAuth && (
+      {logoutError && <p role="alert">{logoutError}</p>}
         <AuthForm key={screen} screen={screen} destination={destination} onChangeScreen={showScreen}
-          demoLogin={demoLogin} onLoginSuccess={previewLogin} />
+          demoLogin={demoLogin} onLoginSuccess={completeLogin} onRegistrationSuccess={completeRegistration}
+          registeredEmail={registeredEmail} checkingSession={checkingSession} />
       )}
       {showingAdmin && <FlightAdministration state={adminPreview} setState={setAdminPreview} />}
       {screen === 'bookings' && (

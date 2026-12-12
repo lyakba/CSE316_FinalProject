@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { registerAccount, signIn } from './authApi.js';
 import './auth.css';
 
-export default function AuthForm({ screen, destination, onChangeScreen, demoLogin, onLoginSuccess }) {
+export default function AuthForm({
+  screen, destination, onChangeScreen, demoLogin, onLoginSuccess,
+  onRegistrationSuccess, registeredEmail, checkingSession,
+}) {
   const registering = screen === 'register';
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
@@ -9,6 +13,7 @@ export default function AuthForm({ screen, destination, onChangeScreen, demoLogi
   const [loginState, setLoginState] = useState('idle');
   const activeAttempt = useRef(null);
   const submitting = loginState === 'submitting';
+  const busy = submitting || checkingSession;
 
   useEffect(() => {
     return () => activeAttempt.current?.abort();
@@ -16,9 +21,11 @@ export default function AuthForm({ screen, destination, onChangeScreen, demoLogi
 
   async function submit(event) {
     event.preventDefault();
-    if (activeAttempt.current) return;
+    if (activeAttempt.current || checkingSession) return;
     const form = event.currentTarget;
     const email = form.elements.email;
+    const emailAddress = email.value.trim();
+    const confirmation = registering ? form.elements.confirmation.value : '';
     const password = form.elements.password.value;
     const nextErrors = {};
 
@@ -33,7 +40,6 @@ export default function AuthForm({ screen, destination, onChangeScreen, demoLogi
       nextErrors.password = 'Use a password with 8 to 64 characters.';
     }
     if (registering) {
-      const confirmation = form.elements.confirmation.value;
       if (!confirmation) {
         nextErrors.confirmation = 'Confirm your password.';
       } else if (password !== confirmation) {
@@ -51,23 +57,28 @@ export default function AuthForm({ screen, destination, onChangeScreen, demoLogi
     }
 
     form.elements.password.value = '';
-    if (registering) {
-      form.elements.confirmation.value = '';
-      setMessage('Account creation is unavailable until the registration service is connected.');
-      return;
-    }
-    if (!demoLogin) {
-      setMessage('Login is unavailable until the authentication service is connected.');
+    if (registering) form.elements.confirmation.value = '';
+    if (registering && demoLogin) {
+      setMessage('Switch to the regular site to create an account.');
       return;
     }
 
-    // Only the current login screen can finish this attempt.
+    // Ignore results when the user leaves this form during a request.
     const attempt = new AbortController();
     activeAttempt.current = attempt;
     setMessage('');
     setLoginState('submitting');
     try {
-      const role = await demoLogin.verify(email.value, password);
+      const signal = AbortSignal.any([attempt.signal, AbortSignal.timeout(10000)]);
+      if (registering) {
+        await registerAccount({ email: emailAddress, password, passwordConfirmation: confirmation }, signal);
+        if (!attempt.signal.aborted) onRegistrationSuccess(emailAddress);
+        return;
+      }
+
+      const role = demoLogin
+        ? await demoLogin.verify(emailAddress, password)
+        : (await signIn({ email: emailAddress, password }, signal)).user?.role;
       if (attempt.signal.aborted) return;
       if (role) {
         onLoginSuccess(role);
@@ -75,9 +86,17 @@ export default function AuthForm({ screen, destination, onChangeScreen, demoLogi
         setErrors({ password: 'Email or password is incorrect.' });
         setLoginState('retry');
       }
-    } catch {
+    } catch (error) {
       if (!attempt.signal.aborted) {
-        setMessage('We could not complete your login. Try again.');
+        if (error.code === 'EMAIL_IN_USE') {
+          setErrors({ email: error.message });
+        } else if (error.code === 'INVALID_CREDENTIALS') {
+          setErrors({ password: error.message });
+        } else {
+          setMessage(error.code
+            ? error.message
+            : 'Could not reach the authentication service. Try again.');
+        }
         setLoginState('retry');
       }
     } finally {
@@ -91,16 +110,17 @@ export default function AuthForm({ screen, destination, onChangeScreen, demoLogi
       {destination && (
         <p>Log in to {destination === 'bookings' ? 'view My Bookings' : 'continue your reservation'}.</p>
       )}
+      {!registering && registeredEmail && <p role="status">Account created. Log in to continue.</p>}
       <form noValidate onSubmit={submit}>
         <div className="auth-field">
           <label htmlFor="auth-email">Email address</label>
-          <input id="auth-email" name="email" type="email" autoComplete="username" required readOnly={submitting}
+          <input id="auth-email" name="email" type="email" autoComplete="username" required defaultValue={registeredEmail} readOnly={busy}
             aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'auth-email-error' : undefined} />
           {errors.email && <small id="auth-email-error" role="alert">{errors.email}</small>}
         </div>
         <div className="auth-field">
           <label htmlFor="auth-password">Password</label>
-          <input id="auth-password" name="password" type="password" required readOnly={submitting}
+          <input id="auth-password" name="password" type="password" required readOnly={busy}
             autoComplete={registering ? 'new-password' : 'current-password'}
             aria-invalid={Boolean(errors.password)}
             aria-describedby={errors.password ? 'auth-password-error' : undefined} />
@@ -110,16 +130,18 @@ export default function AuthForm({ screen, destination, onChangeScreen, demoLogi
         {registering && (
           <div className="auth-field">
             <label htmlFor="auth-confirmation">Confirm password</label>
-            <input id="auth-confirmation" name="confirmation" type="password" autoComplete="new-password" required
+            <input id="auth-confirmation" name="confirmation" type="password" autoComplete="new-password" required readOnly={busy}
               aria-invalid={Boolean(errors.confirmation)}
               aria-describedby={errors.confirmation ? 'auth-confirmation-error' : undefined} />
             {errors.confirmation && <small id="auth-confirmation-error" role="alert">{errors.confirmation}</small>}
           </div>
         )}
-        <button className="action" type="submit" disabled={submitting}>
+        <button className="action" type="submit" disabled={busy}>
           {registering ? 'Create account' : loginState === 'retry' ? 'Try again' : 'Log in'}
         </button>
-        {submitting && <p className="auth-progress" role="status">Signing in…</p>}
+        {busy && <p className="auth-progress" role="status">
+          {checkingSession ? 'Checking your session…' : registering ? 'Creating your account…' : 'Signing in…'}
+        </p>}
         {message && <p className="auth-message" role="status">{message}</p>}
       </form>
       <div className="auth-links">
