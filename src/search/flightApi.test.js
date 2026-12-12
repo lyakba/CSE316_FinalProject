@@ -49,3 +49,19 @@ test('reports a backend validation error', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test('rejects All Regions as an airport in a returned flight', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({ flights: [{ origin: 'ICN', destination: 'ALL' }] }),
+  });
+  try {
+    await assert.rejects(
+      searchFlightLeg({ origin: 'ICN', destination: 'ALL', date: '2026-12-17', passengers: 2 }),
+      /missing a specific airport/
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

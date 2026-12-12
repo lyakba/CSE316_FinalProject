@@ -17,6 +17,11 @@ export async function searchFlightLeg(criteria, signal) {
     throw new Error('The server returned an invalid flight search response.');
   }
 
+  // ALL is a search filter and cannot identify either airport on a returned flight.
+  if (data.flights.some(flight => flight.origin === 'ALL' || flight.destination === 'ALL')) {
+    throw new Error('Flight results are missing a specific airport. Try searching again.');
+  }
+
   // Convert the server's names to the shape currently used by the React view.
   return data.flights.map((flight) => ({
     id: flight.id,

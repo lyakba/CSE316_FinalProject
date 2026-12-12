@@ -32,25 +32,30 @@ const demoLogin = previewEnabled ? {
   },
 } : undefined;
 
-const zone = code => airports[code].zone;
+// All Regions may return airports outside the form's preset options.
+const zone = (code, timestamp) => airports[code]?.zone
+  ?? (timestamp.endsWith('Z') ? 'UTC' : 'UTC' + timestamp.slice(-6));
 const money = (amount) => 'KRW ' + amount.toLocaleString('en-US');
 
 // Airport options are shared by the origin and destination selectors.
-function Airport({ label, value, onChange, all = false, invalid = false }) {
+function Airport({ label, value, onChange, all = false, error }) {
+  const field = all ? 'destination' : 'origin';
+  const labelId = field + '-label';
+  const errorId = field + '-error';
+
   return (
     <label>
-      <span id={all ? 'destination-label' : 'origin-label'}>{label}</span>
-      <select aria-labelledby={all ? 'destination-label' : 'origin-label'} name={all ? 'destination' : 'origin'} value={value}
-        aria-invalid={invalid || undefined} aria-describedby={invalid ? 'destination-error' : undefined}
+      <span id={labelId}>{label}</span>
+      <select name={field} value={value} required aria-labelledby={labelId}
+        aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}
         onChange={(event) => onChange(event.target.value)}>
+        <option value="">{all ? 'Choose an arrival airport' : 'Choose a departure airport'}</option>
         {all && <option value="ALL">All Regions</option>}
         {Object.entries(airports).map(([code, { name }]) => (
           <option key={code} value={code}>{name} ({code})</option>
         ))}
       </select>
-      {invalid && <small id="destination-error" className="field-error" role="alert">
-        Choose a destination different from your departure airport.
-      </small>}
+      {error && <small id={errorId} className="field-error" role="alert">{error}</small>}
     </label>
   );
 }
@@ -82,7 +87,7 @@ function Results({ title, rows, date, selected, onSelect, passengerCount, sortBy
           <article className="flight" key={flight.id}>
             <div>
               <strong>{flight.from} → {flight.to}</strong>
-              <p>{flight.start} {zone(flight.from)} – {flight.end} {zone(flight.to)} · {flight.duration} min</p>
+              <p>{flight.start} {zone(flight.from, flight.departureAt)} – {flight.end} {zone(flight.to, flight.arrivalAt)} · {flight.duration} min</p>
               <small>{flight.number} · {flight.aircraft} · Economy</small>
             </div>
             <div>
@@ -146,7 +151,12 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
     event.preventDefault();
     const errors = {};
 
-    if (from === to) errors.destination = true;
+    if (!from) errors.origin = 'Choose a departure airport.';
+    if (!to) {
+      errors.destination = 'Choose an arrival airport.';
+    } else if (from === to) {
+      errors.destination = 'Choose a destination different from your departure airport.';
+    }
     if (!outboundDate) {
       errors.outboundDate = 'Choose a departure date.';
     } else if (outboundDate < dateAt(0)) {
@@ -307,8 +317,8 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
           </div>
         </fieldset>
         <div className="fields">
-          <Airport label="From" value={from} onChange={setFrom} />
-          <Airport label="To" value={to} onChange={setTo} all invalid={fieldErrors.destination} />
+          <Airport label="From" value={from} onChange={setFrom} error={fieldErrors.origin} />
+          <Airport label="To" value={to} onChange={setTo} all error={fieldErrors.destination} />
           <label>
             <span id="outboundDate-label">Departure date</span>
             <input name="outboundDate" aria-labelledby="outboundDate-label" required type="date" min={dateAt(0)} value={outboundDate}
@@ -378,7 +388,7 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
             {!priceRangeInvalid && <Results title="Outbound" rows={filterByPrice(results.outbound, minimumPrice, maximumPrice)} date={results.outboundDate}
               selected={outboundFlight} onSelect={selectOutbound} passengerCount={Number(passengers)} sortBy={sortBy} />}
             {!priceRangeInvalid && matchingReturns.map((route) => (
-              <Results key={route.code} title={'Return from ' + route.code}
+              <Results key={route.code} title={'Return · ' + route.code + ' → ' + from}
                 rows={filterByPrice(route.rows, minimumPrice, maximumPrice)} date={results.returnDate}
                 selected={returnFlight} onSelect={selectReturn} passengerCount={Number(passengers)} sortBy={sortBy} />
             ))}
@@ -402,9 +412,10 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed }) {
                 <h3>Selected flights</h3>
                 <p>Outbound: {outboundFlight.number} · {outboundFlight.from} → {outboundFlight.to}</p>
                 {trip === 'round' && (
-                  <p>Return: {returnFlight
-                    ? returnFlight.number + ' · ' + returnFlight.from + ' → ' + returnFlight.to
-                    : 'Choose a return flight'}</p>
+                  <p>
+                    Return: {outboundFlight.to} → {outboundFlight.from}
+                    {returnFlight ? ' · ' + returnFlight.number : ' · Choose a return flight'}
+                  </p>
                 )}
                 {itineraryComplete && (
                   <p>Flight total for {passengers} {Number(passengers) === 1 ? 'passenger' : 'passengers'}: <strong>{money(total)}</strong></p>
