@@ -121,7 +121,7 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservatio
   const [to, setTo] = useState('NRT');
   const [outboundDate, setOutboundDate] = useState(dateAt(7, clock));
   const [returnDate, setReturnDate] = useState(dateAt(10, clock));
-  const [passengers, setPassengers] = useState('2');
+  const [passengers, setPassengers] = useState('1');
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
   const requestVersion = useRef(0);

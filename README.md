@@ -11,7 +11,7 @@ docker compose up --build
 Wait for the frontend to start, then open [ReSky](http://localhost:8080/). The first startup builds the app, initializes the demo MySQL database, and loads sample flights and seats. The database and API stay on the Compose network, and the site is published on localhost.
 
 1. Open [DB health](http://localhost:8080/api/health/db) and check for `"database":"connected"`.
-2. Search the prefilled **ICN → NRT** round trip for two passengers. A fresh database includes flights on the default departure and return dates.
+2. Search the prefilled **ICN → NRT** round trip. The search defaults to one passenger. Set **Passengers** to 2 to try the two-traveler demo. A fresh database includes flights on the default departure and return dates.
 3. For the reservation UI demo, click the **ReSky** logo to enable preview mode. Search, select both flights, and click **Continue to reservation**. Log in using the demo credentials shown below the form. Enter sample passenger details, select a seat for each traveler on each segment, and continue to review.
 
 The preview uses flights from MySQL. Seat assignments and simulated reservations are kept within the preview. Compose credentials are for this local demo. The demo schedule covers the first 14 days after initial setup.
