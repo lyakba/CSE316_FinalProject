@@ -19,6 +19,11 @@ The migration grants the Docker app account DML access to the holds schema.
 Fresh root Compose installs import all SQL files, including 004 and 005.
 The backend-only Compose configuration imports 001, 002, 004, 005 explicitly.
 Existing Docker volumes do not automatically run new initialization scripts.
+The root README's **Existing Docker databases** section contains both supported
+upgrade workflows. `/api/health/db` returns 200 only when all required tables,
+columns and read grants are present (`migrations: "ready"`). Missing migration
+objects/grants return 503 `MIGRATIONS_REQUIRED` with `missingObjects`, even with
+a stale browser session cookie. `/api/health` checks process liveness only.
 For an existing root Compose database, from the repository root:
 
 ```sh
@@ -42,9 +47,9 @@ Accounts are not automatically created. Password hashes use native Node scrypt
 with a per-password random salt. Travelers can register through the API below.
 
 To provision the existing account for manual login tests, privately add
-TEST_ACCOUNT_EMAIL, TEST_ACCOUNT_PASSWORD and optionally TEST_ACCOUNT_NAME to
+TEST_ACCOUNT_EMAIL and TEST_ACCOUNT_PASSWORD to
 your ignored backend/.env, using the email specified by the team's test plan.
-The test password must be 12-128 characters and must not be committed or logged.
+The test password must be 8-64 characters and must not be committed or logged.
 From backend, with the database connection configured, run:
 
 ```sh
@@ -98,18 +103,23 @@ X-CSRF-Token: <token>
 Content-Type: application/json
 ```
 ```json
-{"email":"newtraveler@example.test","displayName":"New Traveler","password":"<12-128-character-password>"}
+{"email":"newtraveler@example.test","password":"example8","passwordConfirmation":"example8"}
 ```
 
 HTTP 201:
 
 ```json
-{"user":{"id":"2","email":"newtraveler@example.test","displayName":"New Traveler","role":"traveler"}}
+{"user":{"id":"2","email":"newtraveler@example.test","displayName":"","role":"traveler"}}
 ```
 
-Email is trimmed and lowercased; names are trimmed and must contain 1-100
-characters without control characters. Passwords are not trimmed and must have
-12-128 characters. The server always assigns traveler, ignoring any supplied
+Signup requires only email, password and passwordConfirmation; there is no
+required display name. Email is trimmed and lowercased. Passwords are not
+trimmed and must have 8-64 characters, including both boundaries. Confirmation
+must exactly match the password and is neither stored nor returned. The example
+password above is illustrative, not a shared account credential.
+The displayName response field remains for client compatibility and is blank
+for new accounts; existing named accounts remain unchanged.
+The server always assigns traveler, ignoring any supplied
 role. Neither plaintext passwords nor password hashes appear in responses.
 An existing email returns 409 EMAIL_IN_USE, including concurrent duplicate
 submissions. Invalid fields return 400 INVALID_REGISTRATION.
@@ -255,7 +265,7 @@ whether another traveler's reference exists.
 | 404 | FLIGHT_NOT_FOUND, SEAT_NOT_FOUND, HOLD_NOT_FOUND, BOOKING_NOT_FOUND, NOT_FOUND |
 | 409 | EMAIL_IN_USE, SEAT_UNAVAILABLE, FLIGHT_UNAVAILABLE, HOLD_EXPIRED, HOLD_VERSION_MISMATCH, HOLD_ALREADY_CONFIRMED, FARE_CHANGED, IDEMPOTENCY_CONFLICT, RETRY_REQUEST |
 | 429 | LOGIN_RATE_LIMITED, REGISTRATION_RATE_LIMITED |
-| 503 | SERVICE_UNAVAILABLE (search retains SEARCH_UNAVAILABLE) |
+| 503 | SERVICE_UNAVAILABLE (search retains SEARCH_UNAVAILABLE); health uses MIGRATIONS_REQUIRED for missing migration objects/grants |
 
 For RETRY_REQUEST, retry with the same action key/body. Other conflicts require
 refreshing the relevant state and displaying the server message.

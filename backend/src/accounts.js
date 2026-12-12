@@ -2,16 +2,15 @@ import { BookingError } from './booking-service.js';
 import { hashPassword, verifyPassword } from './auth.js';
 
 export function validateAccount(input) {
-  const { email, displayName, password } = input || {};
+  const { email, password, passwordConfirmation } = input || {};
   if (typeof email !== 'string' || email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-      typeof displayName !== 'string' || !displayName.trim() ||
-      displayName.trim().length > 100 || /[\u0000-\u001f\u007f]/.test(displayName) ||
-      typeof password !== 'string' || password.length < 12 || password.length > 128) {
+      typeof password !== 'string' || password.length < 8 || password.length > 64 ||
+      typeof passwordConfirmation !== 'string' || passwordConfirmation !== password) {
     throw new BookingError(400, 'INVALID_REGISTRATION',
-      'Supply a valid email, a name of 1-100 characters and a password of 12-128 characters.');
+      'Supply a valid email, a password of 8-64 characters and matching password confirmation.');
   }
-  return { email: email.trim().toLowerCase(), displayName: displayName.trim(), password };
+  return { email: email.trim().toLowerCase(), password, passwordConfirmation };
 }
 
 // No request can select an administrative role. Account creation always creates
@@ -22,8 +21,8 @@ export async function createTravelerAccount(pool, input) {
   try {
     const [result] = await pool.execute(
       `INSERT INTO users (email, display_name, password_hash, role) VALUES (?, ?, ?, 'traveler')`,
-      [account.email, account.displayName, passwordHash]);
-    return { id: String(result.insertId), email: account.email, displayName: account.displayName, role: 'traveler' };
+      [account.email, '', passwordHash]);
+    return { id: String(result.insertId), email: account.email, displayName: '', role: 'traveler' };
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
       throw new BookingError(409, 'EMAIL_IN_USE', 'An account already exists for this email. Sign in instead.');
@@ -35,7 +34,9 @@ export async function createTravelerAccount(pool, input) {
 // Explicit development/test provisioning only. Re-running preserves account ID,
 // password and all linked bookings; a mismatched password never resets an account.
 export async function ensureTestAccount(pool, input) {
-  const account = validateAccount(input);
+  // Administrative fixture provisioning isn't a signup form; use the private
+  // supplied password as its own confirmation, with the same length validation.
+  const account = validateAccount({ ...input, passwordConfirmation: input?.password });
   try { return await createTravelerAccount(pool, account); }
   catch (error) {
     if (error.code !== 'EMAIL_IN_USE') throw error;

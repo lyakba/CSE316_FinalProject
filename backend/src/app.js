@@ -2,6 +2,7 @@ import express from 'express';
 import { createAuth } from './auth.js';
 import { BookingError, createBookingService } from './booking-service.js';
 import { createTravelerAccount } from './accounts.js';
+import { databaseReadiness } from './readiness.js';
 
 export function createApp(pool, { flightsRouter, allowedOrigins, secureCookies } = {}) {
   const app = express();
@@ -9,6 +10,13 @@ export function createApp(pool, { flightsRouter, allowedOrigins, secureCookies }
   const service = createBookingService(pool);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '32kb' }));
+  // Readiness must still be actionable when auth_sessions is missing, even
+  // when the browser sends an old session cookie after an application upgrade.
+  app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'ReSky API' }));
+  app.get('/api/health/db', async (req, res) => {
+    const readiness = await databaseReadiness(pool);
+    res.set('Cache-Control', 'no-store').status(readiness.status).json(readiness.body);
+  });
   app.use('/api', auth.load);
   app.use('/api/auth', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.get('/api/auth/session', auth.session);
@@ -38,11 +46,6 @@ export function createApp(pool, { flightsRouter, allowedOrigins, secureCookies }
   });
   app.get('/api/bookings', async (req, res) => res.json(await service.list(req.auth.user_id)));
   app.get('/api/bookings/:reference', async (req, res) => res.json(await service.detail(req.auth.user_id, req.params.reference)));
-  app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'ReSky API' }));
-  app.get('/api/health/db', async (req, res) => {
-    try { await pool.query('SELECT 1'); res.json({ status: 'ok', database: 'connected' }); }
-    catch { res.status(503).json({ status: 'error', database: 'unavailable' }); }
-  });
   app.use('/api', (req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Endpoint not found.' } }));
   app.use((error, req, res, next) => {
     if (error instanceof BookingError) return res.status(error.status).json({ error: { code: error.code, message: error.message } });

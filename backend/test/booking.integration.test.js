@@ -165,11 +165,15 @@ test('one-way booking transaction and concurrent seat claims',
       const alice = client(), bob = client(), anonymous = client();
       assert.equal((await anonymous.request('/api/bookings')).status, 401);
       await httpTest.test('HTTP registration validates input, prevents duplicate accounts and cannot grant roles', async () => {
-        const signup = { email: ' NewTraveler@Test.Invalid ', displayName: ' New Traveler ', password, role: 'admin' };
+        const signup = { email: ' NewTraveler@Test.Invalid ', password: '12345678', passwordConfirmation: '12345678', role: 'admin' };
         await anonymous.request('/api/auth/session');
         assert.equal((await anonymous.request('/api/auth/register', 'POST', signup, null, { 'X-CSRF-Token': '' })).status, 403);
         for (const body of [
-          { ...signup, password: 'short' }, { ...signup, email: 'invalid' }, { ...signup, displayName: '   ' },
+          { ...signup, password: '1234567', passwordConfirmation: '1234567' },
+          { ...signup, password: 'x'.repeat(65), passwordConfirmation: 'x'.repeat(65) },
+          { ...signup, email: 'invalid' },
+          { ...signup, passwordConfirmation: undefined },
+          { ...signup, passwordConfirmation: 'mismatch' },
         ]) {
           const invalid = await anonymous.request('/api/auth/register', 'POST', body);
           assert.equal(invalid.status, 400);
@@ -179,16 +183,16 @@ test('one-way booking transaction and concurrent seat claims',
         assert.equal(registered.status, 201);
         assert.equal(registered.data.user.email, 'newtraveler@test.invalid');
         assert.equal(registered.data.user.role, 'traveler');
-        assert.equal(registered.data.user.displayName, 'New Traveler');
+        assert.equal(registered.data.user.displayName, '');
         assert.equal(JSON.stringify(registered.data).includes('password'), false);
         assert.equal((await anonymous.request('/api/auth/session')).data.user, null);
         const duplicate = await anonymous.request('/api/auth/register', 'POST', signup);
         assert.equal(duplicate.status, 409);
         assert.equal(duplicate.data.error.code, 'EMAIL_IN_USE');
         const [[stored]] = await pool.execute('SELECT * FROM users WHERE id = ?', [registered.data.user.id]);
-        assert.notEqual(stored.password_hash, password);
-        assert.equal(await verifyPassword(password, stored.password_hash), true);
-        assert.equal((await anonymous.request('/api/auth/login', 'POST', { email: signup.email, password })).status, 200);
+        assert.notEqual(stored.password_hash, signup.password);
+        assert.equal(await verifyPassword(signup.password, stored.password_hash), true);
+        assert.equal((await anonymous.request('/api/auth/login', 'POST', { email: signup.email, password: signup.password })).status, 200);
         assert.equal((await anonymous.request('/api/auth/logout', 'POST', {})).status, 204);
         const first = client(), second = client();
         await first.request('/api/auth/session');
@@ -201,6 +205,8 @@ test('one-way booking transaction and concurrent seat claims',
         assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
         const [[count]] = await pool.query("SELECT COUNT(*) AS n FROM users WHERE email = 'race@test.invalid'");
         assert.equal(count.n, 1);
+        const maximum = { email: 'maximum@test.invalid', password: 'x'.repeat(64), passwordConfirmation: 'x'.repeat(64) };
+        assert.equal((await first.request('/api/auth/register', 'POST', maximum)).status, 201);
       });
       const bootstrap = await alice.request('/api/auth/session');
       assert.equal(bootstrap.data.user, null);
@@ -243,5 +249,24 @@ test('one-way booking transaction and concurrent seat claims',
       assert.equal((await alice.request('/api/bookings/' + reference)).data.reference, reference);
       assert.equal((await alice.request('/api/auth/logout', 'POST', {})).status, 204);
       assert.equal((await alice.request('/api/bookings')).status, 401);
+      await httpTest.test('health detects unapplied migrations even with a stale cookie, and recovers after migration', async () => {
+        const admin = mysql.createPool({ host: '127.0.0.1', port: 13317,
+          user: 'root', password: 'isolated_test_root', database: 'resky', allowPublicKeyRetrieval: true });
+        try {
+          assert.equal((await alice.request('/api/health/db')).data.migrations, 'ready');
+          for (const table of ['auth_sessions', 'seat_claims', 'resky_holds.holds']) {
+            const backup = table + '_readiness_test';
+            await admin.query(`RENAME TABLE ${table} TO ${backup}`);
+            try {
+              const response = await alice.request('/api/health/db', 'GET', undefined, null,
+                { Cookie: 'resky_session=' + 'a'.repeat(64) });
+              assert.equal(response.status, 503);
+              assert.equal(response.data.error.code, 'MIGRATIONS_REQUIRED');
+              assert.ok(response.data.missingObjects.includes(table));
+            } finally { await admin.query(`RENAME TABLE ${backup} TO ${table}`); }
+          }
+          assert.equal((await alice.request('/api/health/db')).status, 200);
+        } finally { await admin.end(); }
+      });
     });
   });
