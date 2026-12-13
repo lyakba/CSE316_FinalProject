@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { createItineraryService } from './itinerary-service.js';
+import { itineraryInput } from './itinerary-input.js';
 
 export class BookingError extends Error {
   constructor(status, code, message) {
@@ -51,7 +53,7 @@ function purchaseInput(input) {
 }
 
 // Authentication supplies ownerId; never take it from the request body.
-export function createBookingService(pool) {
+function createLegacyBookingService(pool) {
   async function transaction(work) {
     const connection = await pool.getConnection();
     try {
@@ -135,11 +137,12 @@ export function createBookingService(pool) {
           CASE WHEN c.booking_item_id IS NOT NULL THEN 'occupied'
                WHEN c.expires_at > UTC_TIMESTAMP(3) THEN 'held'
                ELSE 'available' END AS status,
-          CASE WHEN h.owner_id = ? AND c.expires_at > UTC_TIMESTAMP(3) THEN 1 ELSE 0 END AS heldByYou
+          CASE WHEN COALESCE(h.owner_id, gh.owner_id) = ? AND c.expires_at > UTC_TIMESTAMP(3) THEN 1 ELSE 0 END AS heldByYou
          FROM flight_seats s
          JOIN aircraft_seats a ON a.aircraft_id = s.aircraft_id AND a.seat_number = s.seat_number
          LEFT JOIN seat_claims c ON c.flight_id = s.flight_id AND c.seat_number = s.seat_number
          LEFT JOIN resky_holds.holds h ON h.id = c.hold_id
+         LEFT JOIN resky_holds.itinerary_holds gh ON gh.id = c.hold_id
          WHERE s.flight_id = ? ORDER BY a.seat_row, a.seat_letter`, [ownerId, flightId]);
       if (!rows.length) fail(404, 'FLIGHT_NOT_FOUND', 'Flight inventory not found.');
       return { flightId: String(flightId), seats: rows.map(row => ({ ...row, heldByYou: Boolean(row.heldByYou) })) };
@@ -260,5 +263,36 @@ export function createBookingService(pool) {
     },
 
     async detail(ownerId, reference) { return detail(pool, owner(ownerId), reference); },
+  };
+}
+
+// Keep the existing one-traveler contract while extending the same resources.
+export function createBookingService(pool) {
+  const legacy = createLegacyBookingService(pool);
+  const itinerary = createItineraryService(pool, legacy);
+  return {
+    ...legacy,
+    hold: async (userId, input, requestKey) => {
+      userId = owner(userId); requestKey = key(requestKey);
+      const group = Array.isArray(input?.segments), selected = group ? itineraryInput(input) : holdInput(input);
+      const kind = group ? 'itinerary' : 'legacy', requestHash = hash(selected);
+      // One endpoint-wide namespace, including concurrent legacy/group clients.
+      // Reserve the action identity separately; only seat claims and hold data
+      // form the all-or-nothing reservation transaction. Failed actions may retry.
+      await pool.execute(`INSERT INTO hold_action_keys (owner_id, request_key, request_hash, kind)
+        VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE request_key = request_key`, [userId, requestKey, requestHash, kind]);
+      const [[action]] = await pool.execute('SELECT kind, request_hash FROM hold_action_keys WHERE owner_id = ? AND request_key = ?', [userId, requestKey]);
+      if (action.kind !== kind || action.request_hash !== requestHash) fail(409, 'IDEMPOTENCY_CONFLICT', 'Key was used for another request.');
+      return group ? itinerary.hold(userId, input, requestKey) : legacy.hold(userId, input, requestKey);
+    },
+    confirm: async (owner, input, key) => typeof input?.holdId === 'string' && await itinerary.isGroupHold(input.holdId)
+      ? itinerary.confirm(owner, input, key) : legacy.confirm(owner, input, key),
+    getHold: async (owner, id) => await itinerary.isGroupHold(id)
+      ? itinerary.getHold(owner, id) : legacy.getHold(owner, id),
+    release: async (owner, id) => await itinerary.isGroupHold(id)
+      ? itinerary.release(owner, id) : legacy.release(owner, id),
+    detail: itinerary.detail,
+    list: itinerary.list,
+    cancel: itinerary.cancel,
   };
 }

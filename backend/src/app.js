@@ -44,6 +44,9 @@ export function createApp(pool, { flightsRouter, allowedOrigins, secureCookies }
   app.post('/api/bookings', auth.requireCsrf, async (req, res) => {
     res.status(201).json(await service.confirm(req.auth.user_id, req.body, req.get('Idempotency-Key')));
   });
+  app.post('/api/bookings/:reference/cancellations', auth.requireCsrf, async (req, res) => {
+    res.json(await service.cancel(req.auth.user_id, req.params.reference, req.body, req.get('Idempotency-Key')));
+  });
   app.get('/api/bookings', async (req, res) => res.json(await service.list(req.auth.user_id)));
   app.get('/api/bookings/:reference', async (req, res) => res.json(await service.detail(req.auth.user_id, req.params.reference)));
   app.use('/api', (req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Endpoint not found.' } }));

@@ -1,5 +1,10 @@
 # Booking backend handoff — first one-way traveler
 
+This document describes the compatible legacy one-traveler request format.
+For group/round-trip holds and confirmation, and all three cancellation scopes,
+see [ITINERARY_API.md](ITINERARY_API.md). Apply migrations 006 and 007 after 004/005
+before running this version; readiness now checks those extension tables too.
+
 Status: implemented and tested on `feature/booking-backend`; prepared for
 review before frontend integration and merge. Registration is required; the login test uses an existing
 traveler account. Registration does not replace the existing-account fixture.

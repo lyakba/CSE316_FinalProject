@@ -21,7 +21,7 @@ Press **Ctrl+C** to stop the services. Run the same command again to restart wit
 ## Existing Docker databases
 
 Updating the application does **not** apply new SQL files to an existing MySQL
-volume. Before running the registration/booking backend, apply **004 then 005**
+volume. Before running the registration/booking backend, apply **004, 005, 006, then 007**
 as the database administrator. Keep the existing volume and its data; do not
 reimport `001_initial.sql` or run `docker compose down -v`.
 
@@ -32,6 +32,8 @@ docker compose stop frontend backend
 docker compose up -d db
 docker compose cp backend/database/004_booking_foundation.sql db:/tmp/004.sql
 docker compose cp backend/database/005_sessions.sql db:/tmp/005.sql
+docker compose cp backend/database/006_itinerary_holds.sql db:/tmp/006.sql
+docker compose cp backend/database/007_cancellations.sql db:/tmp/007.sql
 docker compose exec db mysql -u root -p resky
 ```
 
@@ -40,12 +42,16 @@ Enter the database's existing root password privately. At the `mysql>` prompt:
 ```sql
 SOURCE /tmp/004.sql;
 SOURCE /tmp/005.sql;
+SOURCE /tmp/006.sql;
+SOURCE /tmp/007.sql;
 exit;
 ```
 
 Stop and investigate any SQL error before restarting the application. Migration
 004 adds the booking tables, the `resky_holds` schema and the app account's
 cross-schema grants; 005 adds persistent sessions and authentication throttling.
+Migration 006 adds itinerary-wide holds and stable passenger IDs; 007 adds the
+refund ledger, cancellation retry records and linked cancelled references.
 These scripts may be rerun after a partial application, but they do not repair
 an incompatible pre-existing table definition.
 
@@ -63,10 +69,12 @@ instead. Stop any locally running Express process before applying migrations:
 docker compose up -d mysql
 docker compose cp database/004_booking_foundation.sql mysql:/tmp/004.sql
 docker compose cp database/005_sessions.sql mysql:/tmp/005.sql
+docker compose cp database/006_itinerary_holds.sql mysql:/tmp/006.sql
+docker compose cp database/007_cancellations.sql mysql:/tmp/007.sql
 docker compose exec mysql mysql -u root -p resky
 ```
 
-Use the same two `SOURCE` commands above, then restart Express with `npm run dev`
+Use the same four `SOURCE` commands above, then restart Express with `npm run dev`
 (`npm.cmd run dev` on Windows PowerShell).
 
 Verify [DB health through the root Docker app](http://localhost:8080/api/health/db),
@@ -87,6 +95,10 @@ frontend startup until the schema is ready. `/api/health` remains liveness only.
 Fresh databases run these migrations automatically through MySQL initialization.
 See [the booking API handoff](backend/BOOKING_API.md) for signup, login, holds,
 confirmation, test-account provisioning and error responses.
+For atomic multi-passenger/round-trip requests and passenger, segment and
+whole-booking cancellation, see [the itinerary API contract](backend/ITINERARY_API.md).
+Existing one-traveler request bodies remain supported; the extended UI needs to
+send the complete itinerary together, not loop over single-seat requests.
 
 ## Develop outside Docker
 
