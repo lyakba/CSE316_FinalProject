@@ -26,6 +26,7 @@ services:
         condition: service_healthy
     environment:
       PORT: 3000
+      APP_ORIGINS: "http://localhost:${RESKY_PORT:-8080},http://127.0.0.1:${RESKY_PORT:-8080}"
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: resky
@@ -49,6 +50,11 @@ services:
       VITE_BACKEND_TARGET: http://backend:3000
     ports:
       - "127.0.0.1:${RESKY_PORT:-8080}:5173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/api/health/db').then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
 
 volumes:
   mysql-data:
