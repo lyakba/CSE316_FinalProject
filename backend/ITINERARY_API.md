@@ -61,7 +61,7 @@ HTTP 201 returns one server-issued reference and the booking detail shape:
 
 ```json
 {
-  "reference":"RS-<reference>","status":"confirmed","currency":"KRW",
+  "reference":"RS-7K4M2T9Q","status":"confirmed","currency":"KRW",
   "totalPaidKrw":760000,"refundTotalKrw":0,"contactEmail":"alice@example.test",
   "purchasedAt":"2026-12-13T01:01:00.000Z",
   "passengers":[{"id":"p1","name":"Alice"},{"id":"p2","name":"Bob"}],
@@ -75,6 +75,9 @@ HTTP 201 returns one server-issued reference and the booking detail shape:
   "cancelledReferences":[]
 }
 ```
+
+New bookings use `RS-` followed by eight uppercase letters or digits. Existing
+references are still accepted by the lookup endpoints.
 
 The real response includes every segment. Times are UTC ISO timestamps; use the
 returned departure/arrival timezone names for local display. Fare and ownership

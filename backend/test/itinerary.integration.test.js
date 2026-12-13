@@ -52,6 +52,7 @@ test('atomic group booking and retry-safe cancellation', { skip: process.env.RUN
     const results = await Promise.all([
       api.confirm(user.id, purchase(held), requestKey), api.confirm(user.id, purchase(held), requestKey),
     ]);
+    assert.match(results[0].reference, /^RS-[0-9A-HJKMNP-TV-Z]{8}$/);
     assert.equal(results[0].reference, results[1].reference);
     assert.equal(results[0].passengers.length, 3);
     assert.equal(results[0].segments.length, 2);

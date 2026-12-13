@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { insertBooking } from './booking-reference.js';
 import { reject, actionKey, ownerId, itineraryInput, confirmationInput,
   cancellationInput, beforeCancellationCutoff } from './itinerary-input.js';
 
 const fingerprint = input => createHash('sha256').update(JSON.stringify(input)).digest('hex');
 const json = value => typeof value === 'string' ? JSON.parse(value) : value;
 const iso = value => new Date(value).toISOString();
-const reference = (prefix = 'RS-') => prefix + randomUUID().replaceAll('-', '').toUpperCase();
+const linkedCancellationReference = () => 'RS-CX-' + randomUUID().replaceAll('-', '').toUpperCase();
 const compareIds = (a, b) => BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0;
 
 export function createItineraryService(pool, legacy) {
@@ -229,11 +230,11 @@ export function createItineraryService(pool, legacy) {
           if (claim?.hold_id !== held.id) reject(409, 'SEAT_UNAVAILABLE', 'The itinerary hold no longer owns every seat.');
         }
         if (total !== purchase.acceptedTotalKrw) reject(409, 'FARE_CHANGED', 'The accepted total does not match the server quote.');
-        const bookingId = randomUUID(), bookingReference = reference();
-        await c.execute(`INSERT INTO bookings
-          (id, reference, owner_id, hold_id, purchase_key, request_hash, contact_email, total_paid_krw, purchased_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [bookingId, bookingReference, user, held.id, requestKey, requestHash, purchase.contactEmail, total, time]);
+        const bookingId = randomUUID();
+        const bookingReference = await insertBooking(c, {
+          id: bookingId, ownerId: user, holdId: held.id, requestKey, requestHash,
+          contactEmail: purchase.contactEmail, totalPaidKrw: total, purchasedAt: time,
+        });
         for (const item of items) {
           const itemId = randomUUID(), name = selected.passengers.find(p => p.id === item.passenger_id).name;
           await c.execute(`INSERT INTO booking_items (id, booking_id, flight_id, seat_number, passenger_name, purchase_fare_krw)
@@ -310,7 +311,7 @@ export function createItineraryService(pool, legacy) {
         }
         let cancelledReference = null;
         if (affected.length && selection.scope === 'passengers' && items.some(i => i.status === 'confirmed')) {
-          cancelledReference = reference('RS-CX-');
+          cancelledReference = linkedCancellationReference();
           await c.execute('INSERT INTO cancelled_references (reference, booking_id, cancellation_id) VALUES (?, ?, ?)',
             [cancelledReference, booking.id, cancellationId]);
         }
