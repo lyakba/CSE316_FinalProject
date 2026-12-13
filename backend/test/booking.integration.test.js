@@ -112,6 +112,7 @@ test('one-way booking transaction and concurrent seat claims',
     await t.test('failure after inserting reservation rolls back booking, item and claim together', async () => {
       const held = await hold('2B');
       const brokenPool = {
+        execute: pool.execute.bind(pool),
         getConnection: async () => {
           const connection = await pool.getConnection();
           const original = connection.execute.bind(connection);

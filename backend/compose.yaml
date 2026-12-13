@@ -16,6 +16,8 @@ services:
       - ./database/002_more_sample_flights.sql:/docker-entrypoint-initdb.d/002_more_sample_flights.sql:ro
       - ./database/004_booking_foundation.sql:/docker-entrypoint-initdb.d/004_booking_foundation.sql:ro
       - ./database/005_sessions.sql:/docker-entrypoint-initdb.d/005_sessions.sql:ro
+      - ./database/006_itinerary_holds.sql:/docker-entrypoint-initdb.d/006_itinerary_holds.sql:ro
+      - ./database/007_cancellations.sql:/docker-entrypoint-initdb.d/007_cancellations.sql:ro
     healthcheck:
       test:
         - CMD-SHELL

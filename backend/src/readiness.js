@@ -13,6 +13,13 @@ const requiredObjects = {
   auth_sessions: 'token_hash, user_id, csrf_token, expires_at',
   login_attempts: 'bucket, attempts, reset_at',
   'resky_holds.holds': 'id, owner_id, version, flight_id, seat_number, quoted_fare_krw, created_at, expires_at, status, request_key, request_hash',
+  'resky_holds.itinerary_holds': 'id, owner_id, version, request_json, request_key, request_hash, created_at, expires_at, status',
+  'resky_holds.itinerary_items': 'hold_id, flight_id, passenger_id, seat_number, quoted_fare_krw',
+  booking_item_passengers: 'item_id, booking_id, flight_id, passenger_id',
+  hold_action_keys: 'owner_id, request_key, request_hash, kind',
+  booking_cancellations: 'id, booking_id, request_key, request_hash, created_at, response_json',
+  booking_refunds: 'item_id, cancellation_id, amount_krw',
+  cancelled_references: 'reference, booking_id, cancellation_id',
 };
 const migrationErrors = new Set([
   'ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR', 'ER_BAD_DB_ERROR',
