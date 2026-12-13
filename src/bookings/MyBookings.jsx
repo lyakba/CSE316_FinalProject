@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { formatFlightTimes } from '../shared/airportData.js';
-import { bookingCategory } from './bookingCategory.js';
+import { bookingCategories, bookingCategory } from './bookingCategory.js';
 import { quoteSegmentCancellation, quoteWholeBookingCancellation } from './segmentCancellation.js';
 import { quotePassengerCancellation } from './passengerCancellation.js';
 import PassportDetails from './PassportDetails.jsx';
 import { passportArrivalDate } from './passportDetails.js';
 import './my-bookings.css';
 
-const categories = ['Upcoming', 'Past', 'Cancelled'];
 const money = amount => 'KRW ' + amount.toLocaleString('en-US');
 
 function CancellationDialog({ pending, getNow, onDismiss, onConfirm }) {
@@ -139,7 +138,7 @@ export default function MyBookings({
       <h1 id="my-bookings-title">My Bookings</h1>
       <p>Demo bookings are cleared when you log out or refresh.</p>
       <div className="flight-tabs" role="group" aria-label="Booking categories">
-        {categories.map(label => (
+        {bookingCategories.map(label => (
           <button type="button" key={label} aria-pressed={category === label}
             onClick={() => setCategory(label)}>{label}</button>
         ))}

@@ -191,10 +191,14 @@ test('atomic group booking and retry-safe cancellation', { skip: process.env.RUN
     assert.ok((await api.list(user.id)).bookings.some(b => b.reference === first.cancelledReference));
     assert.equal((await api.cancel(user.id, booking.reference, { scope: 'segment', flightId: back }, key())).refund.amountKrw, 180000);
     assert.equal(await seat(out, '9A'), 'occupied');
+    const afterReturnCancellation = (await api.list(user.id)).bookings.find(item => item.reference === booking.reference);
+    assert.equal(afterReturnCancellation.lastActiveArrivalAt, booking.segments[0].arrivalAt);
+    assert.equal(linked.lastActiveArrivalAt, null);
     assert.equal((await api.cancel(user.id, booking.reference, { scope: 'booking' }, key())).refund.amountKrw, 200000);
     const final = await api.detail(user.id, booking.reference);
     assert.equal(final.status, 'cancelled');
     assert.equal(final.refundTotalKrw, final.totalPaidKrw);
+    assert.equal(final.lastActiveArrivalAt, null);
     assert.equal((await api.cancel(user.id, booking.reference, { scope: 'booking' }, key())).refund.amountKrw, 0);
     await pool.execute('UPDATE flights SET fare_krw = 200000 WHERE id = ?', [out]);
     await pool.execute('UPDATE flights SET fare_krw = 180000 WHERE id = ?', [back]);

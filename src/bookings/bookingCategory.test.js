@@ -30,3 +30,10 @@ test('a fully cancelled booking stays in Cancelled even before the flight arrive
     segments: [segment(future, 'Cancelled')],
   }, now), 'Cancelled');
 });
+
+test('saved booking summaries use the last active arrival and cancellation status', () => {
+  assert.equal(bookingCategory({ status: 'partially_cancelled', lastActiveArrivalAt: arrived }, now), 'Past');
+  assert.equal(bookingCategory({ status: 'partially_cancelled', lastActiveArrivalAt: future }, now), 'Upcoming');
+  assert.equal(bookingCategory({ status: 'cancelled', lastActiveArrivalAt: null }, now), 'Cancelled');
+  assert.equal(bookingCategory({ status: 'confirmed' }, now), 'Upcoming');
+});

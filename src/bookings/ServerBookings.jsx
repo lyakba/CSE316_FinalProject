@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fetchBooking, fetchBookings } from '../checkout/bookingApi.js';
 import { airports } from '../shared/airportData.js';
+import { bookingCategories, bookingCategory } from './bookingCategory.js';
 import ServerCancellationDialog, { cancellationPortions, money } from './ServerCancellationDialog.jsx';
 import './my-bookings.css';
 
@@ -162,19 +163,30 @@ function BookingRecord({ booking, revision, onCancellation, onSessionExpired }) 
 }
 
 export default function ServerBookings({ onSearch, onSessionExpired }) {
+  const [category, setCategory] = useState('Upcoming');
   const [revision, setRevision] = useState(0);
   const [pending, setPending] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const result = useBookingData(undefined, revision);
+  const bookings = result.data?.bookings ?? [];
+  const now = Date.now();
+  const visibleBookings = bookings.filter(booking => bookingCategory(booking, now) === category);
 
   function recordCancellation(response) {
     setReceipt(response);
+    if (response.status === 'cancelled') setCategory('Cancelled');
     setPending(null);
     setRevision(value => value + 1);
   }
   return (
     <section className="passenger-page my-bookings" aria-labelledby="server-bookings-title">
       <h1 id="server-bookings-title">My Bookings</h1>
+      <div className="flight-tabs" role="group" aria-label="Booking categories">
+        {bookingCategories.map(label => (
+          <button type="button" key={label} aria-pressed={category === label}
+            onClick={() => setCategory(label)}>{label}</button>
+        ))}
+      </div>
       {receipt && <div role="status">
         <p>{receipt.affectedItems.length > 0 ? 'Cancellation confirmed.' : 'No additional seats were cancelled.'}{' '}
           Simulated refund: {money(receipt.refund.amountKrw)}.
@@ -183,14 +195,16 @@ export default function ServerBookings({ onSearch, onSessionExpired }) {
       </div>}
       {(result.loading || result.error) && <BookingStatus result={result} onSessionExpired={onSessionExpired} />}
       {result.data && (
-        result.data.bookings.length > 0
-          ? <div className="booking-list">{result.data.bookings.map(booking => (
+        visibleBookings.length > 0
+          ? <div className="booking-list">{visibleBookings.map(booking => (
               <BookingRecord key={booking.reference} booking={booking} revision={revision}
                 onCancellation={setPending} onSessionExpired={onSessionExpired} />
             ))}</div>
           : <div className="booking-empty">
-              <p role="status">You have no bookings</p>
-              <button type="button" className="action" onClick={onSearch}>Find flights</button>
+              <p role="status">{bookings.length ? 'No ' + category.toLowerCase() + ' bookings.' : 'You have no bookings'}</p>
+              {category === 'Upcoming' && (
+                <button type="button" className="action" onClick={onSearch}>Find flights</button>
+              )}
             </div>
       )}
       {pending && <ServerCancellationDialog key={pending.key} pending={pending} onDismiss={() => setPending(null)}
