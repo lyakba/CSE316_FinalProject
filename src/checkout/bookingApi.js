@@ -41,3 +41,8 @@ export const fetchBookings = signal => bookingRequest('bookings', { signal });
 
 export const fetchBooking = (reference, signal) =>
   bookingRequest('bookings/' + encodeURIComponent(reference), { signal });
+
+export const cancelReservation = (reference, body, key, signal) =>
+  bookingRequest('bookings/' + encodeURIComponent(reference) + '/cancellations', {
+    method: 'POST', body, key, signal,
+  });
