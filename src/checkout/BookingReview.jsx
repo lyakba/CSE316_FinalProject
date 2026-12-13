@@ -5,17 +5,17 @@ import { searchFlightLeg } from '../search/flightApi.js';
 
 const money = amount => 'KRW ' + amount.toLocaleString('en-US');
 
-export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings, onCheckingChange, hold, onRenewHold, onReselectSeat, onSessionExpired, renewing }) {
+export default function BookingReview({ flights, names, assignments, email, onBack, onChooseFlights, onBookingConfirmed, onViewBookings, onCheckingChange, hold, onRenewHold, onReselectSeat, onSessionExpired, purchaseUnresolved, onPurchaseUnresolved, renewing }) {
   const [reference, setReference] = useState(null);
 
-  const [fares, setFares] = useState(() => flights.map(({ flight }) => hold?.quote.farePerPassenger ?? flight.fare));
+  const [fares, setFares] = useState(() => flights.map(({ flight }) => hold?.segments.find(segment => segment.flightId === String(flight.id))?.farePerPassenger ?? flight.fare));
   const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState(null);
   const activeCheck = useRef(null);
 
   // Leaving checkout cancels the fare check before it can create a preview booking.
   useEffect(() => () => activeCheck.current?.abort(), []);
-  const total = fares.reduce((sum, fare) => sum + fare, 0) * names.length;
+  const total = hold?.quote.totalFare ?? fares.reduce((sum, fare) => sum + fare, 0) * names.length;
 
   async function simulatePurchase() {
     if (activeCheck.current) return;
@@ -31,12 +31,12 @@ export default function BookingReview({ flights, names, assignments, email, onBa
         const booking = await purchaseBooking({
           holdId: hold.holdId,
           holdVersion: hold.version,
-          passengerName: names[0],
           contactEmail: email,
           acceptedTotalKrw: hold.quote.totalFare,
         // Each hold has one purchase key, even when the review section is reopened.
         }, hold.holdId, signal);
         if (!check.signal.aborted) {
+          onPurchaseUnresolved(false);
           setReference(booking.reference);
           onBookingConfirmed(booking);
         }
@@ -108,16 +108,18 @@ export default function BookingReview({ flights, names, assignments, email, onBa
       setReference(reference);
     } catch (error) {
       if (check.signal.aborted) return;
-      if (hold && error.code) {
+      if (hold && error.code && error.code !== 'RETRY_REQUEST' && error.code !== 'SERVICE_UNAVAILABLE') {
+        onPurchaseUnresolved(false);
         const renew = ['HOLD_EXPIRED', 'HOLD_NOT_FOUND', 'HOLD_VERSION_MISMATCH', 'FARE_CHANGED'].includes(error.code);
         let kind = 'retry';
         if (renew) kind = 'renew';
         if (error.code === 'AUTH_REQUIRED') kind = 'login';
         if (error.code === 'SEAT_UNAVAILABLE') kind = 'seat';
-        if (error.code === 'FLIGHT_UNAVAILABLE') kind = 'unavailable';
+        if (['FLIGHT_UNAVAILABLE', 'FLIGHT_NOT_FOUND', 'INVALID_ROUND_TRIP'].includes(error.code)) kind = 'unavailable';
         setNotice({ kind, message: error.message });
         return;
       }
+      if (hold) onPurchaseUnresolved(true);
       setNotice({
         kind: 'retry',
         message: hold
@@ -137,11 +139,11 @@ export default function BookingReview({ flights, names, assignments, email, onBa
 
   return (
     <section className="booking-review" aria-labelledby="booking-review-heading">
-      {!reference && <button type="button" className="ghost" onClick={onBack} disabled={checking || renewing}>Back to seats</button>}
+      {!reference && <button type="button" className="ghost" onClick={onBack} disabled={checking || renewing || purchaseUnresolved}>Back to seats</button>}
       <h3 id="booking-review-heading">
         {reference ? 'Simulated purchase complete' : 'Review your itinerary'}
       </h3>
-      <p>{hold ? 'Simulated payment. The server holds your seat for five minutes.'
+      <p>{hold ? 'Simulated payment. The server holds your selected seats for five minutes.'
         : 'Checkout preview. No seats are held or saved to the server.'}</p>
       {reference && (
         <div role="status">

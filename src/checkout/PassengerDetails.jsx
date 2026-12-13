@@ -3,7 +3,7 @@ import { formatFlightTimes } from '../shared/airportData.js';
 import './passenger.css';
 import SeatSelection from './SeatSelection.jsx';
 import BookingReview from './BookingReview.jsx';
-import { holdSeat, releaseHold } from './bookingApi.js';
+import { holdItinerary, releaseHold } from './bookingApi.js';
 
 function BookingStep({ title, open, disabled, onOpen, children }) {
   const id = useId();
@@ -30,6 +30,7 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
   const [detailsReady, setDetailsReady] = useState(false);
   const [reviewReady, setReviewReady] = useState(false);
   const [purchasePending, setPurchasePending] = useState(false);
+  const [purchaseUnresolved, setPurchaseUnresolved] = useState(false);
   const [complete, setComplete] = useState(false);
   const [hold, setHold] = useState(null);
   const [holdError, setHoldError] = useState('');
@@ -40,6 +41,7 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
   const holdAction = useRef(null);
   const pendingHold = useRef(null);
   const purchaseStarted = useRef(false);
+  const rejectedHold = useRef(null);
 
   useEffect(() => () => {
     pendingHold.current?.abort();
@@ -52,7 +54,7 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
   // Keep seat assignments here so changing accordion steps preserves each traveler's seats.
   const [assignments, setAssignments] = useState(() => flights.map(() => Array(count).fill('')));
   // Once payment starts, earlier steps cannot change the itinerary being confirmed.
-  const locked = holding || purchasePending || complete;
+  const locked = holding || purchasePending || purchaseUnresolved || complete;
 
   function openStep(next) {
     setStep(next);
@@ -67,7 +69,18 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
     }
     if (pendingHold.current) return;
 
-    const seatNumber = assignments[0][0];
+    const passengers = names.map((name, index) => ({ id: 'p' + (index + 1), name }));
+    const itinerary = {
+      passengers,
+      segments: flights.map(({ flight }, legIndex) => ({
+        flightId: String(flight.id),
+        seats: passengers.map(({ id }, passengerIndex) => ({
+          passengerId: id,
+          seatNumber: assignments[legIndex][passengerIndex],
+        })),
+      })),
+    };
+    const signature = JSON.stringify(itinerary);
     const request = new AbortController();
     pendingHold.current = request;
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
@@ -75,7 +88,7 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
     setHolding(true);
     try {
       const previous = currentHold.current;
-      if (previous && !replaceHold && previous.seatNumber === seatNumber) {
+      if (previous && !replaceHold && previous.holdId !== rejectedHold.current && previous.signature === signature) {
         setReviewReady(true);
         openStep('review');
         return;
@@ -87,18 +100,28 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
         setReviewReady(false);
       }
 
-      // Keep the key and seat together if a hold request must be retried.
-      if (holdAction.current?.seat !== seatNumber || replaceHold) {
-        holdAction.current = { seat: seatNumber, key: crypto.randomUUID() };
+      // Recover an uncertain hold before sending a different selection.
+      const pending = holdAction.current;
+      if (pending && pending.signature !== signature) {
+        let stale;
+        try {
+          stale = await holdItinerary(pending.itinerary, pending.key, signal);
+        } catch (error) {
+          if (!['SEAT_UNAVAILABLE', 'SEAT_NOT_FOUND', 'FLIGHT_UNAVAILABLE',
+            'FLIGHT_NOT_FOUND', 'INVALID_ROUND_TRIP', 'INVALID_ITINERARY'].includes(error.code)) throw error;
+        }
+        if (stale?.status === 'active') await releaseHold(stale.holdId, signal);
+        holdAction.current = null;
       }
-      const next = await holdSeat(flights[0].flight.id, seatNumber, holdAction.current.key, signal);
+      holdAction.current ??= { itinerary, signature, key: crypto.randomUUID() };
+      const next = await holdItinerary(itinerary, holdAction.current.key, signal);
       if (request.signal.aborted) return;
       if (next.status !== 'active') {
         holdAction.current = null;
         throw new Error('The seat hold expired. Try again to hold the seat.');
       }
       holdAction.current = null;
-      currentHold.current = next;
+      currentHold.current = { ...next, signature };
       purchaseStarted.current = false;
       setHold(next);
       setReviewReady(true);
@@ -107,8 +130,8 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
       if (!request.signal.aborted) {
         setHoldError(error.name === 'TimeoutError' ? 'The seat hold timed out. Try again.' : error.message);
         if (error.code === 'AUTH_REQUIRED') setSessionExpired(true);
-        if (error.code === 'SEAT_UNAVAILABLE') {
-          setAssignments([['']]);
+        if (['SEAT_UNAVAILABLE', 'SEAT_NOT_FOUND'].includes(error.code)) {
+          holdAction.current = null;
           setInventoryVersion(value => value + 1);
         }
         setReviewReady(false);
@@ -133,7 +156,7 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
 
   return (
     <section className="passenger-page booking-accordion" aria-labelledby="reservation-heading">
-      {!complete && <button type="button" className="ghost" onClick={onBack} disabled={holding || purchasePending}>
+      {!complete && <button type="button" className="ghost" onClick={onBack} disabled={locked}>
         Back to flight selection
       </button>}
       <h1 id="reservation-heading">Complete your reservation</h1>
@@ -149,13 +172,13 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
               }}>
               {Array.from({ length: count }, (_, index) => (
                 <label key={index}>Passenger {index + 1} name
-                  <input name="traveler" required pattern=".*\S.*" autoComplete={'section-traveler' + index + ' name'}
+                  <input name="traveler" required maxLength={100} pattern=".*\S.*" autoComplete={'section-traveler' + index + ' name'}
                     aria-describedby={'name-error-' + index} />
                   <small id={'name-error-' + index}>Enter this passenger’s name.</small>
                 </label>
               ))}
               <label>Booking contact email
-                <input name="email" type="email" required autoComplete="email" aria-describedby="email-error" />
+                <input name="email" type="email" required maxLength={254} autoComplete="email" aria-describedby="email-error" />
                 <small id="email-error">Enter a valid contact email.</small>
               </label>
               <button className="action">Continue to seat selection</button>
@@ -178,10 +201,12 @@ export default function PassengerDetails({ flights, count, total, onBack, onChoo
             disabled={!reviewReady || locked} onOpen={() => openStep('review')}>
             {step === 'review' && (!serverBooking || hold) && <BookingReview key={hold?.holdId}
               flights={flights} names={names} assignments={assignments} hold={hold}
-              email={email} onSessionExpired={onSessionExpired} onBack={() => openStep('seats')} onChooseFlights={onChooseFlights}
+              email={email} purchaseUnresolved={purchaseUnresolved} onPurchaseUnresolved={setPurchaseUnresolved}
+              onSessionExpired={onSessionExpired} onBack={() => openStep('seats')} onChooseFlights={onChooseFlights}
               onRenewHold={() => continueToReview({ replaceHold: true })} renewing={holding}
               onReselectSeat={() => {
-                setAssignments([['']]);
+                rejectedHold.current = hold.holdId;
+                setHold(null);
                 setReviewReady(false);
                 setInventoryVersion(value => value + 1);
                 openStep('seats');

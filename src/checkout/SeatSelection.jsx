@@ -21,17 +21,20 @@ export default function SeatSelection({ flights, names, assignments, onAssignmen
     const request = new AbortController();
     setInventory(null);
     setInventoryError('');
-    fetchSeats(flight.id, AbortSignal.any([request.signal, AbortSignal.timeout(10000)])).then(data => {
-      if (!request.signal.aborted) setInventory(new Map(data.seats.map(seat => [seat.seatNumber, seat])));
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
+    Promise.all(flights.map(({ flight }) => fetchSeats(flight.id, signal))).then(legs => {
+      if (!request.signal.aborted) {
+        setInventory(legs.map(({ seats }) => new Map(seats.map(seat => [seat.seatNumber, seat]))));
+      }
     }).catch(() => {
       if (!request.signal.aborted) setInventoryError('Could not load seats. Try again.');
     });
     return () => request.abort();
-  }, [flight.id, serverBooking, inventoryVersion, refresh]);
+  }, [flights, serverBooking, inventoryVersion, refresh]);
 
-  function seatUnavailable(seat) {
+  function seatUnavailable(seat, segmentIndex = leg) {
     if (!serverBooking) return previewOccupied.has(seat);
-    const record = inventory?.get(seat);
+    const record = inventory?.[segmentIndex]?.get(seat);
     return record?.status !== 'available' && !record?.heldByYou;
   }
 
@@ -68,9 +71,10 @@ export default function SeatSelection({ flights, names, assignments, onAssignmen
   }
 
   function continueToReview() {
-    const missing = flights.flatMap(({ flight }, i) => names
-      .filter((_, j) => !assignments[i][j])
-      .map(name => flight.number + ' · ' + name));
+    const missing = flights.flatMap(({ flight }, i) => names.flatMap((name, j) => {
+      const seat = assignments[i][j];
+      return !seat || seatUnavailable(seat, i) ? [flight.number + ' · ' + name] : [];
+    }));
     if (missing.length) {
       setError('Choose the remaining seats: ' + missing.join(', '));
       return;
@@ -81,7 +85,7 @@ export default function SeatSelection({ flights, names, assignments, onAssignmen
 
   return (
     <section className="seat-page">
-      <p>{serverBooking ? 'Your seat is held when you continue to review.' : 'Preview seat availability · No seats are held.'}</p>
+      <p>{serverBooking ? 'All selected seats are held together when you continue to review.' : 'Preview seat availability · No seats are held.'}</p>
       {serverBooking && !inventory && !inventoryError && <p role="status">Loading seats…</p>}
       {inventoryError && <div><p role="alert">{inventoryError}</p>
         <button type="button" className="ghost" onClick={() => setRefresh(value => value + 1)}>Try again</button>

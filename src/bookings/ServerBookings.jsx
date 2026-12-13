@@ -5,12 +5,12 @@ import './my-bookings.css';
 
 const money = amount => 'KRW ' + amount.toLocaleString('en-US');
 
-function departureTime(segment) {
+function localFlightTime(timestamp, airport, timeZone) {
+  const zone = timeZone ?? (airport === 'NRT' ? 'Asia/Tokyo' : 'Asia/Seoul');
   const localTime = new Intl.DateTimeFormat('en-GB', {
-    timeZone: segment.origin === 'NRT' ? 'Asia/Tokyo' : 'Asia/Seoul',
-    dateStyle: 'medium', timeStyle: 'short',
-  }).format(new Date(segment.departureAt));
-  return localTime + ' ' + (airports[segment.origin]?.zone ?? 'UTC+09:00');
+    timeZone: zone, dateStyle: 'medium', timeStyle: 'short',
+  }).format(new Date(timestamp));
+  return localTime + ' ' + (airports[airport]?.zone ?? zone);
 }
 
 function useBookingData(reference) {
@@ -52,10 +52,13 @@ function BookingDetails({ reference, onSessionExpired }) {
   const result = useBookingData(reference);
   if (!result.data) return <BookingStatus result={result} onSessionExpired={onSessionExpired} />;
   return result.data.segments.map(segment => (
-    <section key={segment.id}>
+    <section key={segment.flightId ?? segment.id}>
       <h2>{segment.flightNumber} · {segment.origin} → {segment.destination}</h2>
-      <p>Departure {departureTime(segment)}</p>
-      <p>{segment.passengerName} · Seat {segment.seatNumber} · {segment.status}</p>
+      <p>Departure {localFlightTime(segment.departureAt, segment.origin, segment.originTimeZone)}</p>
+      {segment.arrivalAt && <p>Arrival {localFlightTime(segment.arrivalAt, segment.destination, segment.destinationTimeZone)}</p>}
+      {(segment.passengers ?? [{ ...segment, name: segment.passengerName }]).map(passenger => (
+        <p key={passenger.id}>{passenger.name} · Seat {passenger.seatNumber} · {passenger.status}</p>
+      ))}
     </section>
   ));
 }
