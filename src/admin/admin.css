@@ -1,0 +1,26 @@
+.flight-admin .admin-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.admin-table-wrap { overflow-x: auto; margin-top: 22px; }
+.admin-table { width: 100%; border-collapse: collapse; text-align: left; }
+.admin-table caption { text-align: left; font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; }
+.admin-table th, .admin-table td { border-bottom: 1px solid var(--line); padding: 10px; vertical-align: top; }
+.admin-table thead { background: #edf7fc; }
+.admin-table td small { display: block; }
+.admin-table td .ghost { min-height: 36px; padding: 5px 8px; font-size: 0.8rem; white-space: nowrap; }
+.flight-admin button:disabled { opacity: 0.55; }
+.admin-editor, .admin-panel { border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 18px; }
+.admin-editor h2, .admin-panel h2 { margin: 0 0 8px; }
+.admin-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; margin-bottom: 14px; }
+.admin-field { display: grid; align-content: start; gap: 4px; }
+.admin-field input, .admin-field select { min-width: 0; padding: 8px; border: 1px solid #97afc4; border-radius: 4px; font: inherit; }
+.admin-field [aria-invalid="true"] { border-color: #8a1728; }
+.admin-field [role="alert"] { color: #8a1728; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-notice { padding: 9px 12px; background: #edf7fc; }
+.admin-dialog { max-width: min(480px, calc(100vw - 32px)); padding: 24px; border: 1px solid #97afc4; border-radius: 8px; color: var(--ink); }
+.admin-dialog::backdrop { background: rgb(15 27 42 / 55%); }
+.admin-seat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; max-width: 660px; list-style: none; padding: 0; }
+.admin-seat-grid li { background: #edf7fc; border-radius: 4px; padding: 4px; text-align: center; }
+.admin-seat-grid li.occupied { background: #e1e6eb; }
+.admin-seat-grid small { display: block; font-size: 0.7rem; }
+.admin-panel summary { cursor: pointer; font-weight: 700; }
+.admin-booking { margin-top: 12px; }

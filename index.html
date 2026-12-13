@@ -14,11 +14,11 @@
         </title>
 
         <!-- control of colors, fonts,spacing and layout -->
-        <link rel = "stylesheet" href = "styles.css">
-        <link rel = "stylesheet" href = "search.css">
+        <link rel = "stylesheet" href = "/src/shared/styles.css">
+        <link rel = "stylesheet" href = "/src/search/search.css">
 
         <!-- interactive screen -->
-        <script type = "module" src = "search.jsx"></script>
+        <script type = "module" src = "/src/search/search.jsx"></script>
     </head>
 
     <body>
@@ -28,13 +28,11 @@
 
             <!-- Top header-->
             <header class = "mast">
-                <a class = "logo" href = "/?passengerPreview" style = "text-decoration: none">ReSky</a>
+                <span id="resky-brand"></span>
 
                 <!-- Shared navigation, following the proposal mockup. -->
                 <nav class="main-nav" aria-label="Main navigation">
-                    <a href="#search">Search Flights</a>
-                    <button type="button" disabled title="Coming soon">My Bookings</button>
-                    <button type="button" disabled title="Coming soon">Account</button>
+                    <span id="booking-nav"></span>
                 </nav>
             </header>
 
@@ -69,7 +67,7 @@
                         <small>DEMO SCHEDULE</small>
                         <h2>Seoul ⇄ Tokyo</h2>
                         <p id="screen-notes"></p>
-                        <small>Fictional flights and fares. No reservations or payments are made.</small>
+                        <small>Fictional flights and fares. Payments are simulated.</small>
                     </aside>
                 </div>
             </main>

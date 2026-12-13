@@ -1,0 +1,44 @@
+.layout:has(.passenger-page) { display: block; }
+main:has(.passenger-page) .title, .layout:has(.passenger-page) > .side { display: none; }
+.passenger-page { padding: clamp(18px, 4vw, 48px); color: #123654; }
+.passenger-page h1 { font-size: clamp(30px, 4vw, 48px); margin-bottom: 0; }
+.passenger-page h2 { margin: 28px 0 14px; }
+.passenger-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(175px, 1fr); gap: 32px; }
+.leg-card, .fare-summary, .passenger-form { padding: 20px; border: 1px solid #bed3e3; border-radius: 10px; }
+.leg-card + .leg-card { margin-top: 10px; }
+.fare-summary { align-self: start; margin-top: 28px; background: #edf7fc; }
+.fare-summary h2 { margin-top: 0; }
+.fare-summary strong { font-size: 1.4rem; }
+.passenger-form { display: grid; gap: 18px; }
+.passenger-form label { display: grid; gap: 6px; font-weight: bold; }
+.passenger-form input { padding: 12px; width: 100%; border: 1px solid #97afc4; border-radius: 5px; font: inherit; }
+.passenger-form label small { display: none; color: #8a1728; }
+.passenger-form.checked input:invalid + small { display: block; }
+@media (max-width: 740px) { .passenger-layout { grid-template-columns: 1fr; gap: 0; } }
+
+.booking-accordion { margin-inline: auto; }
+.booking-accordion:has(.booking-review) > .passenger-layout { display: block; }
+.booking-step { border: 1px solid #bed3e3; border-radius: 8px; margin-top: 12px; }
+.booking-step > h2 { margin: 0; font-size: 1.05rem; }
+.booking-step > h2 button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 7px;
+  color: #064879;
+  background: #edf7fc;
+  text-align: left;
+  font-weight: 700;
+}
+.booking-step > h2 button[aria-expanded="true"] { background: #063b6d; color: white; }
+.booking-step > h2 button:disabled:not([aria-expanded="true"]) { color: var(--sub); background: #f1f5f8; }
+.booking-step-arrow { width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.booking-step button[aria-expanded="true"] .booking-step-arrow { transform: rotate(225deg); }
+.booking-step > [role="region"] { padding: clamp(12px, 2vw, 20px); }
+.booking-step .passenger-form { border: 0; padding: 0; }
+.booking-review h3 { font-size: 1.35rem; font-weight: 700; margin-top: 12px; }
+.booking-accordion > .passenger-layout > .fare-summary { margin-top: 12px; }
+.booking-accordion > .passenger-layout > .fare-summary .leg-card strong { font-size: 1rem; }
