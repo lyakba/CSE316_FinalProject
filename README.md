@@ -29,7 +29,7 @@ Press **Ctrl+C** to stop the services. Run the same command again to restart wit
 ## Existing Docker databases
 
 Updating the application does **not** apply new SQL files to an existing MySQL
-volume. Before running the registration/booking backend, apply **004, 005, 006, then 007**
+volume. Before running the registration/booking backend, apply **004, 005, 006, 007, then 008**
 as the database administrator. Keep the existing volume and its data; do not
 reimport `001_initial.sql` or run `docker compose down -v`.
 
@@ -42,6 +42,7 @@ docker compose cp backend/database/004_booking_foundation.sql db:/tmp/004.sql
 docker compose cp backend/database/005_sessions.sql db:/tmp/005.sql
 docker compose cp backend/database/006_itinerary_holds.sql db:/tmp/006.sql
 docker compose cp backend/database/007_cancellations.sql db:/tmp/007.sql
+docker compose cp backend/database/008_passports_admin.sql db:/tmp/008.sql
 docker compose exec db mysql -u root -p resky
 ```
 
@@ -52,6 +53,7 @@ SOURCE /tmp/004.sql;
 SOURCE /tmp/005.sql;
 SOURCE /tmp/006.sql;
 SOURCE /tmp/007.sql;
+SOURCE /tmp/008.sql;
 exit;
 ```
 
@@ -60,6 +62,9 @@ Stop and investigate any SQL error before restarting the application. Migration
 cross-schema grants; 005 adds persistent sessions and authentication throttling.
 Migration 006 adds itinerary-wide holds and stable passenger IDs; 007 adds the
 refund ledger, cancellation retry records and linked cancelled references.
+Migration 008 adds optional per-passenger passports, airport country metadata,
+and flight deletion tombstones. It does not replace or remove existing data.
+If 004–007 are already applied, only copy and source 008 for this update.
 These scripts may be rerun after a partial application, but they do not repair
 an incompatible pre-existing table definition.
 
@@ -79,10 +84,11 @@ docker compose cp database/004_booking_foundation.sql mysql:/tmp/004.sql
 docker compose cp database/005_sessions.sql mysql:/tmp/005.sql
 docker compose cp database/006_itinerary_holds.sql mysql:/tmp/006.sql
 docker compose cp database/007_cancellations.sql mysql:/tmp/007.sql
+docker compose cp database/008_passports_admin.sql mysql:/tmp/008.sql
 docker compose exec mysql mysql -u root -p resky
 ```
 
-Use the same four `SOURCE` commands above, then restart Express with `npm run dev`
+Use the same five `SOURCE` commands above, then restart Express with `npm run dev`
 (`npm.cmd run dev` on Windows PowerShell).
 
 Verify [DB health through the root Docker app](http://localhost:8080/api/health/db),
@@ -107,6 +113,13 @@ For atomic multi-passenger/round-trip requests and passenger, segment and
 whole-booking cancellation, see [the itinerary API contract](backend/ITINERARY_API.md).
 Existing one-traveler request bodies remain supported; the extended UI needs to
 send the complete itinerary together, not loop over single-seat requests.
+
+For optional passport storage and administrator flight management, see
+[the passport/admin contract](backend/PASSPORT_ADMIN_API.md). Admin endpoints
+require an existing account with the `admin` role; registration always creates
+travelers. To provision your chosen local demo administrator, the database
+administrator can run `UPDATE users SET role='admin' WHERE email='your-admin-email';`
+after that account has registered. No administrator password is committed.
 
 ## Develop outside Docker
 

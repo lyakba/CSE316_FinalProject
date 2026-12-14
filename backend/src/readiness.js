@@ -20,6 +20,9 @@ const requiredObjects = {
   booking_cancellations: 'id, booking_id, request_key, request_hash, created_at, response_json',
   booking_refunds: 'item_id, cancellation_id, amount_krw',
   cancelled_references: 'reference, booking_id, cancellation_id',
+  airport_countries: 'airport_code, country_code',
+  passenger_passports: 'booking_id, passenger_id, issuing_country, passport_number, expiration_date, updated_at',
+  flight_deletions: 'flight_id, deleted_at',
 };
 const migrationErrors = new Set([
   'ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR', 'ER_BAD_DB_ERROR',

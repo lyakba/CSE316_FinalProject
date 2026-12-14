@@ -10,7 +10,7 @@ let status = 1;
 try {
   const started = run('docker', [...compose, 'up', '-d', '--force-recreate', '--renew-anon-volumes', '--wait']);
   if (started.status === 0) {
-    status = run(process.execPath, ['--test', '--test-concurrency=1', 'test/booking.integration.test.js', 'test/itinerary.integration.test.js'],
+    status = run(process.execPath, ['--test', '--test-concurrency=1', 'test/booking.integration.test.js', 'test/itinerary.integration.test.js', 'test/passports-admin.integration.test.js'],
       { ...process.env, RUN_MYSQL_TESTS: '1' }).status ?? 1;
   }
 } finally {
