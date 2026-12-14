@@ -1,309 +1,244 @@
-/* Shared colors used throughout the website. */
 :root {
-    color-scheme: light;
-
-    --ink: #122b40;    /* Main text. */
-    --sub: #526273;    /* Supporting text. */
-    --blue: #174fc3;   /* Primary buttons and active states. */
-    --line: #d5dce0;   /* Borders and dividers. */
-    --paper: #f4f2ed;  /* Page background. */
-    --green: #0e6451;  /* Success messages. */
+  color-scheme: light;
+  --ink: #102f4e;
+  --navy: #0b345d;
+  --blue: #075fab;
+  --sub: #52677b;
+  --line: #cfdce7;
+  --paper: #f3f7fb;
+  --green: #106552;
+  --tint: #eef6fd;
+  --error: #922237;
+  --panel-padding: clamp(18px, 3vw, 36px);
 }
 
-/* Include padding and borders inside an element's set width. */
 * {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
-
-/* Default typography, text color and page background. */
-html {
-    font: 16px/1.5 Arial, sans-serif;
-    color: var(--ink);
-    background: var(--paper);
-}
-
-/* Remove default spacing and arrange the page vertically. */
 body {
-    margin: 0;
-    padding: 0;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    1rem/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Arial,
+    sans-serif;
 }
-
-/* Remove default button and link styling. */
-button,
-a {
-    font: inherit;
-    cursor: pointer;
-    color: inherit;
-    text-decoration: none;
-    background: none;
-    border: none;
-    padding: 0;
-}
-
-/* Highlight buttons and links when navigating with the keyboard. */
-button:focus-visible,
-a:focus-visible {
-    outline: 4px solid #f6a51a;
-    outline-offset: 2px;
-}
-
-/* Use the normal pointer for disabled buttons. */
-button:disabled {
-    cursor: default;
-}
-
-/* Remove default heading margins and bold weight. */
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
-    margin: 0;
-    font-weight: normal;
+  margin: 0;
+  line-height: 1.25;
 }
-
-/* Supporting text uses a softer color. */
+h1 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  letter-spacing: -0.025em;
+}
+h2 {
+  font-size: 1.3rem;
+}
+h3 {
+  font-size: 1.05rem;
+}
 small,
 .muted {
-    color: var(--sub);
+  color: var(--sub);
+}
+button,
+a {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+button,
+input,
+select,
+fieldset,
+form,
+label {
+  min-width: 0;
+}
+input,
+select {
+  font: inherit;
+  color: var(--ink);
+  background: white;
+}
+fieldset,
+legend {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #1680cf;
+  outline-offset: 3px;
+}
+#view {
+  overflow-wrap: anywhere;
+}
+#view > :is([role='note'], [role='alert']) {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  background: white;
+}
+.wrap,
+.passenger-page {
+  width: min(92%, 1120px);
+  margin-inline: auto;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* Main container: limit its width and add responsive side spacing. */
-.wrap {
-    width: 100%;
-    max-width: 1310px;
-    margin: 0 auto;
-    padding: 0 4vw;
-}
-
-/* Top header: arrange the logo, description and reset button. */
+/* Keep the navigation aligned with the booking form at every width. */
 .mast {
-    height: 62px;
-    border-bottom: 1px solid #bbc3c8;
-    display: flex;
-    align-items: center;
-    gap: 17px;
+  background: var(--navy);
+  color: white;
 }
-
-/* ReSky logo typography. */
+.mast .wrap,
+#booking-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 32px);
+}
+.mast .wrap {
+  min-height: 76px;
+  justify-content: space-between;
+}
+.mast a {
+  text-decoration: none;
+}
 .logo {
-    font: italic 800 28px Georgia, serif;
-    letter-spacing: -1.8px;
+  font:
+    italic bold 40px/1 Georgia,
+    serif;
+  letter-spacing: -0.015em;
 }
-
-/* Push the header's final item to the right. */
-.edition {
-    margin-left: auto;
-    color: var(--sub);
-    font: 12px/1.4 Consolas, monospace;
+#booking-nav {
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 0.94rem;
 }
-
-/* Space around the page introduction. */
-.title {
-    padding: 27px 0 20px;
+#booking-nav > * {
+  padding-block: 10px;
+  position: relative;
 }
-
-/* Main heading: scales between 28px and 49px with screen width. */
-.title h1 {
-    font-size: clamp(28px, 3.4vw, 49px);
-    letter-spacing: -.075em;
-    line-height: 1.26;
+#booking-nav [aria-current],
+#booking-nav > :hover {
+  color: #bce7ff;
 }
-
-/* Description below the main heading. */
-.title p {
-    margin-top: 5px;
-    color: var(--sub);
-    font-size: 14px;
+#booking-nav [aria-current]::after {
+  content: '';
+  height: 2px;
+  position: absolute;
+  inset: auto 0 3px;
+  background: currentColor;
 }
-
-/* Screen navigation tabs; allow scrolling when space is limited. */
-.tabs {
-    display: flex;
-    gap: 0;
-    border-bottom: 1px solid #aeb9bf;
-    overflow: auto;
+#booking-nav button:last-child {
+  border: 1px solid #98b9d6;
+  border-radius: 7px;
+  padding: 8px 18px;
 }
-
-/* Individual tabs, with space reserved for the active underline. */
-.tabs button {
-    background: none;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    white-space: nowrap;
-    padding: 13px 18px;
-    font-size: 14px;
+#booking-nav button:last-child::after {
+  display: none;
 }
-
-/* Align the first tab closer to the container's left edge. */
-.tabs button:first-child {
-    padding-left: 2px;
-    padding-right: 20px;
+.mast :focus-visible {
+  outline-color: #91ddff;
 }
-
-/* Highlight the tab marked as current by JavaScript. */
-.tabs [aria-current = "page"] {
-    border-bottom-color: var(--blue);
-    font-weight: 750;
-    color: var(--blue);
-}
-
-/* Main area: flexible preview panel plus a 218px sidebar. */
-.layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 218px;
-    gap: 28px;
-    margin: 24px 0;
-}
-
-/* White application preview panel. */
-.frame {
-    background: #fff;
-    border: 1px solid #ccd4d9;
-    align-self: start;
-    overflow: hidden;
-}
-
-/* Navigation bar inside the application preview. */
-.appbar {
-    display: flex;
-    align-items: center;
-    gap: 17px;
-    padding: 11px 24px;
-    border-bottom: 1px solid var(--line);
-    font-size: 12px;
-}
-
-/* Smaller preview logo; push navigation to its right. */
-.appbar .logo {
-    margin-right: auto;
-    font-size: 23px;
-}
-
-/* Highlight the active preview navigation item. */
-.appbar .active {
-    font-weight: 750;
-    color: var(--blue);
-}
-
-/* Space inside each screen generated by JavaScript. */
-.screen {
-    padding: 23px;
-}
-
-/* Destination photo banner; position its text near the bottom. */
-.hero {
-    min-height: 214px;
-    color: white;
-    background-color: #486879;
-    background-size: cover;
-    background-position: center 58%;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 24px 28px;
-}
-
-/* Large destination heading over the photograph. */
-.hero b {
-    font-size: clamp(25px, 2.8vw, 42px);
-    letter-spacing: -.065em;
-    line-height: 1.23;
-}
-
-/* Airport codes above the destination heading. */
-.hero span {
-    font: 13px Consolas, monospace;
-    margin-bottom: 5px;
-}
-
-/* Photograph caption below the destination heading. */
-.hero small {
-    color: white;
-    font-size: 11px;
-    margin-top: 8px;
-}
-
-/* Small labels above search values and booking details. */
-.label {
-    display: block;
-    font-size: 12px;
-    color: var(--sub);
-    margin-bottom: 3px;
-}
-
-/* Search row: origin, destination, dates and action button. */
-.flightform {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.2fr auto;
-    gap: 10px;
-    align-items: end;
-    margin: 12px 0 18px;
-}
-
-/* Bordered boxes displaying search details. */
-.cell {
-    padding: 9px 12px;
-    border: 1px solid var(--line);
-    min-height: 57px;
-}
-
-/* Keep bold values together on a single line. */
-.cell b,
-.right b {
-    white-space: nowrap;
-}
-
-/* Shared appearance for primary, secondary and compact buttons. */
 .action,
-.ghost,
-.chip {
-    border: 1px solid var(--line);
-    padding: 9px 15px;
-    min-height: 44px;
-    background: white;
-    font-weight: 700;
-}
-
-/* Primary action: solid blue background. */
-.action {
-    background: var(--blue);
-    color: white;
-    border-color: var(--blue);
-}
-
-/* Secondary action: blue text on the shared white background. */
 .ghost {
-    color: var(--blue);
+  min-height: 44px;
+  border: 1px solid #a8bfd3;
+  border-radius: 7px;
+  padding: 10px 18px;
+  color: var(--blue);
+  background: white;
+  font-weight: 600;
+  line-height: 1.3;
 }
-
-/* Compact controls, such as cancellation choices. */
-.chip {
-    min-height: 36px;
-    padding: 5px 12px;
-    font-size: 13px;
+.ghost:hover:enabled {
+  background: var(--tint);
+  border-color: var(--blue);
 }
-
-/* Selected compact control. */
-.chip.on {
-    background: var(--ink);
-    color: white;
-    border-color: var(--ink);
+.action {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
 }
-
-.strip{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+.action:hover:enabled {
+  background: #064a87;
 }
-
-.strip h2,
-.right h2 {
-    font-size: 18px;
-    letter-spacing: -.03em;
+#search,
+.passenger-page,
+.auth-page {
+  background: white;
+  border: 1px solid #dce6ef;
+  box-shadow: 0 5px 20px rgb(15 47 81 / 6%);
+  border-radius: 14px;
+  padding: var(--panel-padding);
+}
+.passenger-page,
+.auth-page {
+  margin-block: clamp(20px, 3vw, 40px);
+}
+footer {
+  margin-top: 36px;
+  padding: 20px 0 32px;
+  border-top: 1px solid var(--line);
+  color: var(--sub);
+  font-size: 0.85rem;
+}
+@media (max-width: 760px) {
+  .mast .wrap {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    padding-block: 14px;
+  }
+  .logo {
+    font-size: 34px;
+  }
+  #booking-nav {
+    width: 100%;
+    gap: 4px 16px;
+    font-size: 0.85rem;
+  }
+  #booking-nav button:last-child {
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 400px) {
+  #booking-nav {
+    gap: 0 8px;
+    font-size: 0.8rem;
+  }
+  #booking-nav button:last-child {
+    border: 0;
+    padding: 10px 0;
+  }
 }

@@ -3,8 +3,14 @@ import { registerAccount, signIn } from './authApi.js';
 import './auth.css';
 
 export default function AuthForm({
-  screen, destination, onChangeScreen, demoLogin, onLoginSuccess,
-  onRegistrationSuccess, registeredEmail, checkingSession,
+  screen,
+  destination,
+  onChangeScreen,
+  demoLogin,
+  onLoginSuccess,
+  onRegistrationSuccess,
+  registeredEmail,
+  checkingSession,
 }) {
   const registering = screen === 'register';
   const [errors, setErrors] = useState({});
@@ -66,7 +72,10 @@ export default function AuthForm({
     try {
       const signal = AbortSignal.any([attempt.signal, AbortSignal.timeout(10000)]);
       if (registering) {
-        await registerAccount({ email: emailAddress, password, passwordConfirmation: confirmation }, signal);
+        await registerAccount(
+          { email: emailAddress, password, passwordConfirmation: confirmation },
+          signal,
+        );
         if (!attempt.signal.aborted) onRegistrationSuccess(emailAddress);
         return;
       }
@@ -88,9 +97,11 @@ export default function AuthForm({
         } else if (error.code === 'INVALID_CREDENTIALS') {
           setErrors({ password: error.message });
         } else {
-          setMessage(error.code
-            ? error.message
-            : 'Could not reach the authentication service. Try again.');
+          setMessage(
+            error.code
+              ? error.message
+              : 'Could not reach the authentication service. Try again.',
+          );
         }
         setLoginState('retry');
       }
@@ -103,54 +114,112 @@ export default function AuthForm({
     <section className="auth-page" aria-labelledby="auth-title">
       <h1 id="auth-title">{registering ? 'Create an account' : 'Log in'}</h1>
       {destination && (
-        <p>Log in to {destination === 'bookings' ? 'view My Bookings' : 'continue your reservation'}.</p>
+        <p>
+          Log in to{' '}
+          {destination === 'bookings' ? 'view My Bookings' : 'continue your reservation'}.
+        </p>
       )}
-      {!registering && registeredEmail && <p role="status">Account created. Log in to continue.</p>}
+      {!registering && registeredEmail && (
+        <p role="status">Account created. Log in to continue.</p>
+      )}
       <form noValidate onSubmit={submit}>
         <div className="auth-field">
           <label htmlFor="auth-email">Email address</label>
-          <input id="auth-email" name="email" type="email" autoComplete="username" required defaultValue={registeredEmail} readOnly={busy}
-            aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'auth-email-error' : undefined} />
-          {errors.email && <small id="auth-email-error" role="alert">{errors.email}</small>}
+          <input
+            id="auth-email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            defaultValue={registeredEmail}
+            readOnly={busy}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? 'auth-email-error' : undefined}
+          />
+          {errors.email && (
+            <small id="auth-email-error" role="alert">
+              {errors.email}
+            </small>
+          )}
         </div>
         <div className="auth-field">
           <label htmlFor="auth-password">Password</label>
-          <input id="auth-password" name="password" type="password" required readOnly={busy}
+          <input
+            id="auth-password"
+            name="password"
+            type="password"
+            required
+            readOnly={busy}
             autoComplete={registering ? 'new-password' : 'current-password'}
             aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? 'auth-password-error' : undefined} />
-          {errors.password && <small id="auth-password-error" role="alert">{errors.password}</small>}
+            aria-describedby={errors.password ? 'auth-password-error' : undefined}
+          />
+          {errors.password && (
+            <small id="auth-password-error" role="alert">
+              {errors.password}
+            </small>
+          )}
           {registering && <small>Use 8 to 64 characters.</small>}
         </div>
         {registering && (
           <div className="auth-field">
             <label htmlFor="auth-confirmation">Confirm password</label>
-            <input id="auth-confirmation" name="confirmation" type="password" autoComplete="new-password" required readOnly={busy}
+            <input
+              id="auth-confirmation"
+              name="confirmation"
+              type="password"
+              autoComplete="new-password"
+              required
+              readOnly={busy}
               aria-invalid={Boolean(errors.confirmation)}
-              aria-describedby={errors.confirmation ? 'auth-confirmation-error' : undefined} />
-            {errors.confirmation && <small id="auth-confirmation-error" role="alert">{errors.confirmation}</small>}
+              aria-describedby={errors.confirmation ? 'auth-confirmation-error' : undefined}
+            />
+            {errors.confirmation && (
+              <small id="auth-confirmation-error" role="alert">
+                {errors.confirmation}
+              </small>
+            )}
           </div>
         )}
         <button className="action" type="submit" disabled={busy}>
           {registering ? 'Create account' : loginState === 'retry' ? 'Try again' : 'Log in'}
         </button>
-        {busy && <p className="auth-progress" role="status">
-          {checkingSession ? 'Checking your session…' : registering ? 'Creating your account…' : 'Signing in…'}
-        </p>}
-        {message && <p className="auth-message" role="status">{message}</p>}
+        {busy && (
+          <p className="auth-progress" role="status">
+            {checkingSession
+              ? 'Checking your session…'
+              : registering
+                ? 'Creating your account…'
+                : 'Signing in…'}
+          </p>
+        )}
+        {message && (
+          <p className="auth-message" role="status">
+            {message}
+          </p>
+        )}
       </form>
-      {!demoLogin && <div className="auth-links">
-        <button type="button" className="ghost" onClick={() => onChangeScreen(registering ? 'login' : 'register')}>
-          {registering ? 'Back to login' : 'Create an account'}
-        </button>
-      </div>}
+      {!demoLogin && (
+        <div className="auth-links">
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => onChangeScreen(registering ? 'login' : 'register')}
+          >
+            {registering ? 'Back to login' : 'Create an account'}
+          </button>
+        </div>
+      )}
       {!registering && demoLogin && (
         <div className="auth-demo">
           <small>Demo accounts</small>
-          {demoLogin.accounts.map(account => (
+          {demoLogin.accounts.map((account) => (
             <div key={account.role}>
               <strong>{account.role === 'admin' ? 'Administrator' : 'Traveler'}</strong>
-              {' · '}<code>{account.email}</code>{' · '}<code>{account.password}</code>
+              {' · '}
+              <code>{account.email}</code>
+              {' · '}
+              <code>{account.password}</code>
             </div>
           ))}
         </div>

@@ -16,7 +16,10 @@ const fields = [
 export default function FlightEditor({ mode, flight, onSave, onClose, pending = false }) {
   const [errors, setErrors] = useState({});
   const creating = mode === 'create';
-  const visibleFields = fields.filter(({ key }) => creating || (mode === 'fare' ? key === 'fare' : key !== 'number' && key !== 'fare'));
+  const visibleFields = fields.filter(
+    ({ key }) =>
+      creating || (mode === 'fare' ? key === 'fare' : key !== 'number' && key !== 'fare'),
+  );
 
   function submit(event) {
     event.preventDefault();
@@ -37,16 +40,27 @@ export default function FlightEditor({ mode, flight, onSave, onClose, pending = 
   }
 
   return (
-    <form className="admin-editor" noValidate onSubmit={submit} aria-labelledby="flight-editor-title">
+    <form
+      className="admin-editor"
+      noValidate
+      onSubmit={submit}
+      aria-labelledby="flight-editor-title"
+    >
       <h2 id="flight-editor-title">
-        {creating ? 'Create flight' : (mode === 'fare' ? 'Change fare for ' : 'Edit schedule for ') + flight.number}
+        {creating
+          ? 'Create flight'
+          : (mode === 'fare' ? 'Change fare for ' : 'Edit schedule for ') + flight.number}
       </h2>
       {mode !== 'fare' && <p>Enter times in each airport’s local time zone.</p>}
       <div className="admin-fields">
         {visibleFields.map(({ key, label, type }) => {
           const id = 'admin-flight-' + key;
           const attributes = {
-            id, name: key, required: true, disabled: pending,
+            id,
+            name: key,
+            required: true,
+            disabled: pending,
+            autoFocus: key === visibleFields[0].key,
             defaultValue: flight?.[key] ?? '',
             'aria-invalid': Boolean(errors[key]),
             'aria-describedby': errors[key] ? id + '-error' : undefined,
@@ -54,26 +68,48 @@ export default function FlightEditor({ mode, flight, onSave, onClose, pending = 
           return (
             <div key={key} className="admin-field">
               <label htmlFor={id}>{label}</label>
-              {type === 'airport' && <select {...attributes}>
-                <option value="">Choose an airport</option>
-                {Object.entries(airports).map(([code, airport]) => (
-                  <option key={code} value={code}>{code} · {airport.name} ({airport.zone})</option>
-                ))}
-              </select>}
-              {type === 'aircraft' && <select {...attributes}>
-                <option value="">Choose an aircraft</option>
-                <option value={aircraftModel}>{aircraftModel} · {aircraftCapacity} seats</option>
-              </select>}
-              {type !== 'airport' && type !== 'aircraft' && <input {...attributes} type={type}
-                min={type === 'number' ? 1 : undefined} maxLength={key === 'number' ? 12 : undefined} />}
-              {errors[key] && <small id={id + '-error'} role="alert">{errors[key]}</small>}
+              {type === 'airport' && (
+                <select {...attributes}>
+                  <option value="">Choose an airport</option>
+                  {Object.entries(airports).map(([code, airport]) => (
+                    <option key={code} value={code}>
+                      {code} · {airport.name} ({airport.zone})
+                    </option>
+                  ))}
+                </select>
+              )}
+              {type === 'aircraft' && (
+                <select {...attributes}>
+                  <option value="">Choose an aircraft</option>
+                  <option value={aircraftModel}>
+                    {aircraftModel} · {aircraftCapacity} seats
+                  </option>
+                </select>
+              )}
+              {type !== 'airport' && type !== 'aircraft' && (
+                <input
+                  {...attributes}
+                  type={type}
+                  min={type === 'number' ? 1 : undefined}
+                  maxLength={key === 'number' ? 12 : undefined}
+                />
+              )}
+              {errors[key] && (
+                <small id={id + '-error'} role="alert">
+                  {errors[key]}
+                </small>
+              )}
             </div>
           );
         })}
       </div>
       <div className="admin-actions">
-        <button type="submit" className="action" disabled={pending}>{pending ? 'Saving…' : creating ? 'Create flight' : 'Save changes'}</button>
-        <button type="button" className="ghost" disabled={pending} onClick={onClose}>Discard changes</button>
+        <button type="submit" className="action" disabled={pending}>
+          {pending ? 'Saving…' : creating ? 'Create flight' : 'Save changes'}
+        </button>
+        <button type="button" className="ghost" disabled={pending} onClick={onClose}>
+          Discard changes
+        </button>
       </div>
     </form>
   );

@@ -1,26 +1,228 @@
-.flight-admin .admin-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-.admin-table-wrap { overflow-x: auto; margin-top: 22px; }
-.admin-table { width: 100%; border-collapse: collapse; text-align: left; }
-.admin-table caption { text-align: left; font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; }
-.admin-table th, .admin-table td { border-bottom: 1px solid var(--line); padding: 10px; vertical-align: top; }
-.admin-table thead { background: #edf7fc; }
-.admin-table td small { display: block; }
-.admin-table td .ghost { min-height: 36px; padding: 5px 8px; font-size: 0.8rem; white-space: nowrap; }
-.flight-admin button:disabled { opacity: 0.55; }
-.admin-editor, .admin-panel { border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 18px; }
-.admin-editor h2, .admin-panel h2 { margin: 0 0 8px; }
-.admin-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; margin-bottom: 14px; }
-.admin-field { display: grid; align-content: start; gap: 4px; }
-.admin-field input, .admin-field select { min-width: 0; padding: 8px; border: 1px solid #97afc4; border-radius: 4px; font: inherit; }
-.admin-field [aria-invalid="true"] { border-color: #8a1728; }
-.admin-field [role="alert"] { color: #8a1728; }
-.admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.admin-notice { padding: 9px 12px; background: #edf7fc; }
-.admin-dialog { max-width: min(480px, calc(100vw - 32px)); padding: 24px; border: 1px solid #97afc4; border-radius: 8px; color: var(--ink); }
-.admin-dialog::backdrop { background: rgb(15 27 42 / 55%); }
-.admin-seat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; max-width: 660px; list-style: none; padding: 0; }
-.admin-seat-grid li { background: #edf7fc; border-radius: 4px; padding: 4px; text-align: center; }
-.admin-seat-grid li.occupied { background: #e1e6eb; }
-.admin-seat-grid small { display: block; font-size: 0.7rem; }
-.admin-panel summary { cursor: pointer; font-weight: 700; }
-.admin-booking { margin-top: 12px; }
+.flight-admin .admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.admin-table-wrap {
+  margin-top: 22px;
+}
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.admin-table caption {
+  text-align: left;
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.admin-table th,
+.admin-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px;
+  vertical-align: top;
+}
+.admin-table thead {
+  background: #edf7fc;
+}
+.admin-table td small {
+  display: block;
+}
+.admin-table td .ghost {
+  min-height: 36px;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+  white-space: normal;
+}
+.flight-admin button:disabled {
+  opacity: 0.55;
+}
+.admin-editor,
+.admin-panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 18px;
+}
+.admin-editor h2,
+.admin-panel h2 {
+  margin: 0 0 8px;
+}
+.admin-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.admin-field {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.admin-field input,
+.admin-field select {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #97afc4;
+  border-radius: 4px;
+  font: inherit;
+}
+.admin-field [aria-invalid='true'] {
+  border-color: #8a1728;
+}
+.admin-field [role='alert'] {
+  color: #8a1728;
+}
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-notice {
+  padding: 9px 12px;
+  background: #edf7fc;
+}
+.admin-dialog {
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid #97afc4;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.admin-dialog::backdrop {
+  background: rgb(15 27 42 / 55%);
+}
+.admin-seat-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  max-width: 660px;
+  list-style: none;
+  padding: 0;
+}
+.admin-seat-grid li {
+  background: #edf7fc;
+  border-radius: 4px;
+  padding: 4px;
+  text-align: center;
+}
+.admin-seat-grid li.occupied {
+  background: #e1e6eb;
+}
+.admin-seat-grid small {
+  display: block;
+  font-size: 0.7rem;
+}
+.admin-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.admin-booking {
+  margin-top: 12px;
+}
+.inventory-tools,
+.inventory-tools nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.inventory-tools {
+  justify-content: space-between;
+  margin-top: 24px;
+}
+.inventory-tools label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.inventory-tools input {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #a8bfd3;
+  border-radius: 6px;
+  margin-top: 4px;
+}
+.admin-table {
+  font-size: 0.9rem;
+}
+.admin-table tbody tr:hover {
+  background: #f7fafc;
+}
+.admin-table td:last-child {
+  width: 25%;
+}
+.admin-table .admin-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.admin-table .admin-actions button:first-child {
+  grid-column: 1/-1;
+}
+.admin-panel {
+  scroll-margin: 20px;
+}
+/* Stack each flight with its labels instead of making the user pan across eight columns. */
+@media (max-width: 1100px) {
+  .admin-table,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table caption {
+    display: block;
+  }
+  .admin-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .admin-table tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+    gap: 16px;
+  }
+  .admin-table tr {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .admin-table th {
+    display: block;
+    background: var(--tint);
+    border-radius: 10px 10px 0 0;
+    font-size: 1.05rem;
+  }
+  .admin-table td {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    gap: 4px;
+    border: 0;
+    padding: 6px 12px;
+  }
+  .admin-table td small {
+    grid-column: 2;
+  }
+  .admin-table td::before {
+    content: attr(data-label);
+    color: var(--sub);
+  }
+  .admin-table td:last-child {
+    display: block;
+    width: auto;
+    padding-bottom: 12px;
+  }
+  .admin-table td:last-child::before {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .admin-seat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .inventory-tools nav .ghost {
+    padding-inline: 10px;
+  }
+}

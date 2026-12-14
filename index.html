@@ -1,79 +1,22 @@
-<!DOCTYPE html>
-<html lang = "en">
-    <head>
-
-        <!-- required for the reset arrow -->
-        <meta charset = "UTF-8">
-
-        <!-- adaptive viewport -->
-        <meta name = "viewport" content = "width=device-width, initial-scale=1.0">
-
-        <!-- text that is displayed in the browser tab -->
-        <title>
-            ReSky | Find flights
-        </title>
-
-        <!-- control of colors, fonts,spacing and layout -->
-        <link rel = "stylesheet" href = "/src/shared/styles.css">
-        <link rel = "stylesheet" href = "/src/search/search.css">
-
-        <!-- interactive screen -->
-        <script type = "module" src = "/src/search/search.jsx"></script>
-    </head>
-
-    <body>
-
-        <!-- main page content -->
-        <div class = "wrap">
-
-            <!-- Top header-->
-            <header class = "mast">
-                <span id="resky-brand"></span>
-
-                <!-- Shared navigation, following the proposal mockup. -->
-                <nav class="main-nav" aria-label="Main navigation">
-                    <span id="booking-nav"></span>
-                </nav>
-            </header>
-
-            <!-- Main content -->
-            <main>
-
-                <!-- Introductory text and description -->
-                <div class = "title">
-                    <h1 id="screen-heading">Find flights</h1>
-                    <p id="screen-description">Explore one-way and round-trip economy fares.</p>
-                </div>
-
-                <!--
-                    CSS places the screen preview and explanatory sidebar
-                    next to each other on wide screens.
-                -->
-
-                <div class = "layout">
-
-                    <!-- White panel containing the booking application preview. -->
-                    <article class = "frame" aria-label = "Screen preview">
-
-                        <!--
-                            React renders the selected screen here
-                            result changes are announced inside the React screen
-                        -->
-                        <div id = "view"></div>
-                    </article>
-
-                    <!-- Screen information comes from the existing app.js data. -->
-                    <aside class="side">
-                        <small>DEMO SCHEDULE</small>
-                        <h2>Seoul ⇄ Tokyo</h2>
-                        <p id="screen-notes"></p>
-                        <small>Fictional flights and fares. Payments are simulated.</small>
-                    </aside>
-                </div>
-            </main>
-
-            <!-- The application uses fictional inventory and simulated payments. -->
-            <footer>Fictional flights and fares. No real reservations or payments are made.</footer>
-        </div>
-    </body>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ReSky | Find flights</title>
+    <link rel="stylesheet" href="/src/shared/styles.css" />
+    <link rel="stylesheet" href="/src/search/search.css" />
+    <script type="module" src="/src/App.jsx"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="wrap">
+        <!-- React keeps the brand and navigation linked to the current session. -->
+        <span id="resky-brand"></span>
+        <nav id="booking-nav" aria-label="Main navigation"></nav>
+      </div>
+    </header>
+    <main id="view"></main>
+    <footer class="wrap">ReSky is a demo. Flights, payments and refunds are simulated.</footer>
+  </body>
 </html>

@@ -12,17 +12,23 @@ export const futureScheduled = (flight, now) =>
   flight.status === 'Scheduled' && Date.parse(localTime(flight.departure)) > now;
 
 export function flightHistory(bookings, flightId) {
-  return bookings.flatMap(booking => booking.segments
-    .filter(segment => segment.flight.id === flightId)
-    .flatMap(segment => segment.passengers));
+  return bookings.flatMap((booking) =>
+    booking.segments
+      .filter((segment) => segment.flight.id === flightId)
+      .flatMap((segment) => segment.passengers),
+  );
 }
 
 export function seatInventory(passengers) {
-  const occupied = new Set(passengers.filter(person => person.status === 'Confirmed').map(person => person.seat));
-  return seatRows.flatMap(row => seatLetters.map(letter => {
-    const number = row + letter;
-    return { number, occupied: occupied.has(number) };
-  }));
+  const occupied = new Set(
+    passengers.filter((person) => person.status === 'Confirmed').map((person) => person.seat),
+  );
+  return seatRows.flatMap((row) =>
+    seatLetters.map((letter) => {
+      const number = row + letter;
+      return { number, occupied: occupied.has(number) };
+    }),
+  );
 }
 
 export function validateFlight(input, mode, now) {
@@ -42,19 +48,26 @@ export function validateFlight(input, mode, now) {
 
     if (input.aircraft !== aircraftModel) errors.aircraft = 'Choose the supported aircraft.';
   }
-  if (mode !== 'schedule' && (!/^\d+$/.test(String(input.fare)) || !Number.isSafeInteger(Number(input.fare)) || Number(input.fare) <= 0)) {
+  if (
+    mode !== 'schedule' &&
+    (!/^\d+$/.test(String(input.fare)) ||
+      !Number.isSafeInteger(Number(input.fare)) ||
+      Number(input.fare) <= 0)
+  ) {
     errors.fare = 'Enter a positive whole-number fare in KRW.';
   }
   return errors;
 }
 
 export function cancelAdminFlight(state, flightId, now) {
-  const selected = state.flights.find(flight => flight.id === flightId);
+  const selected = state.flights.find((flight) => flight.id === flightId);
   if (!selected || !futureScheduled(selected, now)) return state;
   return {
-    flights: state.flights.map(flight => flight === selected ? { ...flight, status: 'Cancelled' } : flight),
+    flights: state.flights.map((flight) =>
+      flight === selected ? { ...flight, status: 'Cancelled' } : flight,
+    ),
     // Administrator disruptions do not use the traveler's midnight deadline.
-    bookings: state.bookings.map(booking => cancelFlightPassengerPortions(booking, flightId)),
+    bookings: state.bookings.map((booking) => cancelFlightPassengerPortions(booking, flightId)),
   };
 }
 
@@ -62,8 +75,15 @@ export function createAdminPreview(now = Date.now()) {
   function sampleFlight(number, from, to, days, start, end, fare) {
     const date = dateAt(days, now);
     return {
-      id: number, number, from, to, departure: date + 'T' + start, arrival: date + 'T' + end,
-      aircraft: aircraftModel, fare, status: 'Scheduled',
+      id: number,
+      number,
+      from,
+      to,
+      departure: date + 'T' + start,
+      arrival: date + 'T' + end,
+      aircraft: aircraftModel,
+      fare,
+      status: 'Scheduled',
     };
   }
   const outbound = sampleFlight('RS101', 'ICN', 'NRT', 7, '10:00', '12:30', 200000);
@@ -72,18 +92,37 @@ export function createAdminPreview(now = Date.now()) {
   const withHistory = sampleFlight('RS105', 'GMP', 'CJU', 9, '11:00', '12:10', 85000);
 
   function portion(flight, seats, status = 'Confirmed') {
-    return { flight, purchaseFare: flight.fare, passengers: seats.map(seat => ({ seat, status })) };
+    return {
+      flight,
+      purchaseFare: flight.fare,
+      passengers: seats.map((seat) => ({ seat, status })),
+    };
   }
 
   return {
     flights: [outbound, returning, empty, withHistory],
     bookings: [
-      { reference: 'ADMIN-DEMO-01', status: 'Confirmed', originalTotal: 760000, refundTotal: 0,
-        segments: [portion(outbound, ['2A', '2B']), portion(returning, ['2A', '2B'])] },
-      { reference: 'ADMIN-DEMO-02', status: 'Confirmed', originalTotal: 200000, refundTotal: 0,
-        segments: [portion(outbound, ['3A'])] },
-      { reference: 'ADMIN-DEMO-03', status: 'Cancelled', originalTotal: 85000, refundTotal: 85000,
-        segments: [portion(withHistory, ['2A'], 'Cancelled')] },
+      {
+        reference: 'ADMIN-DEMO-01',
+        status: 'Confirmed',
+        originalTotal: 760000,
+        refundTotal: 0,
+        segments: [portion(outbound, ['2A', '2B']), portion(returning, ['2A', '2B'])],
+      },
+      {
+        reference: 'ADMIN-DEMO-02',
+        status: 'Confirmed',
+        originalTotal: 200000,
+        refundTotal: 0,
+        segments: [portion(outbound, ['3A'])],
+      },
+      {
+        reference: 'ADMIN-DEMO-03',
+        status: 'Cancelled',
+        originalTotal: 85000,
+        refundTotal: 85000,
+        segments: [portion(withHistory, ['2A'], 'Cancelled')],
+      },
     ],
   };
 }

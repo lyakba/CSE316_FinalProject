@@ -7,7 +7,14 @@ const fields = [
   { name: 'expiry', label: 'Expiration date', type: 'date' },
 ];
 
-export default function PassportDetails({ name, arrivalDate, saved, onSave, server = false, onSessionExpired }) {
+export default function PassportDetails({
+  name,
+  arrivalDate,
+  saved,
+  onSave,
+  server = false,
+  onSessionExpired,
+}) {
   const formId = useId();
   const [editing, setEditing] = useState(false);
   const [errors, setErrors] = useState({});
@@ -58,32 +65,68 @@ export default function PassportDetails({ name, arrivalDate, saved, onSave, serv
   return (
     <div className="passport-passenger">
       {editing ? (
-        <form className="passport-form" aria-label={'Passport details for ' + name}
-          autoComplete="off" noValidate onSubmit={submit}>
+        <form
+          className="passport-form"
+          aria-label={'Passport details for ' + name}
+          autoComplete="off"
+          noValidate
+          onSubmit={submit}
+        >
           <h3>{name}</h3>
           {fields.map(({ name: field, label, type }) => {
             const id = formId + '-' + field;
             const error = errors[field];
             return (
               <div className="passport-field" key={field}>
-                <label htmlFor={id}>{server && field === 'country' ? 'Issuing country code' : label}</label>
-                <input id={id} name={field} type={type} required disabled={saving}
-                  maxLength={server && field === 'country' ? 2 : server && field === 'number' ? 20 : undefined}
+                <label htmlFor={id}>
+                  {server && field === 'country' ? 'Issuing country code' : label}
+                </label>
+                <input
+                  id={id}
+                  name={field}
+                  type={type}
+                  required
+                  disabled={saving}
+                  maxLength={
+                    server && field === 'country'
+                      ? 2
+                      : server && field === 'number'
+                        ? 20
+                        : undefined
+                  }
                   defaultValue={saved?.[field] ?? ''}
-                  min={type === 'date' ? arrivalDate : undefined} aria-invalid={Boolean(error)}
+                  min={type === 'date' ? arrivalDate : undefined}
+                  aria-invalid={Boolean(error)}
                   aria-describedby={error ? id + '-error' : undefined}
-                  autoFocus={field === 'country'} />
-                {error && <small id={id + '-error'} role="alert">{error}</small>}
+                  autoFocus={field === 'country'}
+                />
+                {error && (
+                  <small id={id + '-error'} role="alert">
+                    {error}
+                  </small>
+                )}
               </div>
             );
           })}
-          {saveError && <p role="alert">{saveError.name === 'TimeoutError'
-            ? 'Saving passport details timed out. Try again.' : saveError.message}</p>}
-          {saveError?.code === 'AUTH_REQUIRED' && <button type="button" className="ghost"
-            onClick={onSessionExpired}>Log in again</button>}
+          {saveError && (
+            <p role="alert">
+              {saveError.name === 'TimeoutError'
+                ? 'Saving passport details timed out. Try again.'
+                : saveError.message}
+            </p>
+          )}
+          {saveError?.code === 'AUTH_REQUIRED' && (
+            <button type="button" className="ghost" onClick={onSessionExpired}>
+              Log in again
+            </button>
+          )}
           <div className="passport-actions">
-            <button type="submit" className="action" disabled={saving}>{saving ? 'Saving…' : 'Save passport details'}</button>
-            <button type="button" className="ghost" disabled={saving} onClick={closeForm}>Discard changes</button>
+            <button type="submit" className="action" disabled={saving}>
+              {saving ? 'Saving…' : 'Save passport details'}
+            </button>
+            <button type="button" className="ghost" disabled={saving} onClick={closeForm}>
+              Discard changes
+            </button>
           </div>
         </form>
       ) : (
@@ -92,8 +135,12 @@ export default function PassportDetails({ name, arrivalDate, saved, onSave, serv
             <h3>{name}</h3>
             {saved && <small role="status">{server ? 'Saved' : 'Saved in preview'}</small>}
           </div>
-          <button type="button" className="ghost" aria-label={'Edit passport details for ' + name}
-            onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            className="ghost"
+            aria-label={'Edit passport details for ' + name}
+            onClick={() => setEditing(true)}
+          >
             {saved ? 'Edit passport details' : 'Add passport details'}
           </button>
         </div>
