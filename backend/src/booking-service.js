@@ -282,7 +282,10 @@ export function createBookingService(pool) {
       // form the all-or-nothing reservation transaction. Failed actions may retry.
       await pool.execute(`INSERT INTO hold_action_keys (owner_id, request_key, request_hash, kind)
         VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE request_key = request_key`, [userId, requestKey, requestHash, kind]);
-      const [[action]] = await pool.execute('SELECT kind, request_hash FROM hold_action_keys WHERE owner_id = ? AND request_key = ?', [userId, requestKey]);
+      const [[action]] = await pool.execute(
+        'SELECT kind, request_hash FROM hold_action_keys WHERE owner_id = ? AND request_key = ?',
+        [userId, requestKey],
+      );
       if (action.kind !== kind || action.request_hash !== requestHash) fail(409, 'IDEMPOTENCY_CONFLICT', 'Key was used for another request.');
       return group ? itinerary.hold(userId, input, requestKey) : legacy.hold(userId, input, requestKey);
     },

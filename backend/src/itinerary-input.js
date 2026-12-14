@@ -15,7 +15,12 @@ export function ownerId(value) {
 }
 
 export function itineraryInput(input) {
-  const bad = () => reject(400, 'INVALID_ITINERARY', 'Supply 1-9 passengers and 1-2 flight segments, with one distinct seat per passenger per segment.');
+  const bad = () =>
+    reject(
+      400,
+      'INVALID_ITINERARY',
+      'Supply 1-9 passengers and 1-2 flight segments, with one distinct seat per passenger per segment.',
+    );
   if (!Array.isArray(input?.passengers) || !input.passengers.length || input.passengers.length > 9 ||
       !Array.isArray(input?.segments) || !input.segments.length || input.segments.length > 2) bad();
   const passengers = input.passengers.map(p => {

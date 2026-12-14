@@ -224,7 +224,8 @@ export function createItineraryService(pool, legacy) {
         const flights = await lockItinerary(c, selected.segments);
         const held = await ownedHold(c, user, purchase.holdId, true), time = await serverNow(c);
         if (held.status === 'confirmed') reject(409, 'HOLD_ALREADY_CONFIRMED', 'This itinerary already has a booking.');
-        if (held.status !== 'active' || new Date(held.expires_at) <= new Date(time)) reject(409, 'HOLD_EXPIRED', 'Itinerary hold expired or was released.');
+        if (held.status !== 'active' || new Date(held.expires_at) <= new Date(time))
+          reject(409, 'HOLD_EXPIRED', 'Itinerary hold expired or was released.');
         if (held.version !== purchase.holdVersion) reject(409, 'HOLD_VERSION_MISMATCH', 'Refresh the itinerary hold.');
         checkFlights(selected, flights, time);
         const [items] = await c.execute('SELECT * FROM resky_holds.itinerary_items WHERE hold_id = ?', [held.id]);
@@ -233,7 +234,10 @@ export function createItineraryService(pool, legacy) {
           const flight = flights.get(String(item.flight_id));
           if (flight.fare_krw !== item.quoted_fare_krw) reject(409, 'FARE_CHANGED', 'A fare changed; obtain a new hold and review its quote.');
           total += flight.fare_krw;
-          const [[claim]] = await c.execute('SELECT * FROM seat_claims WHERE flight_id = ? AND seat_number = ? FOR UPDATE', [item.flight_id, item.seat_number]);
+          const [[claim]] = await c.execute(
+            'SELECT * FROM seat_claims WHERE flight_id = ? AND seat_number = ? FOR UPDATE',
+            [item.flight_id, item.seat_number],
+          );
           if (claim?.hold_id !== held.id) reject(409, 'SEAT_UNAVAILABLE', 'The itinerary hold no longer owns every seat.');
         }
         if (total !== purchase.acceptedTotalKrw) reject(409, 'FARE_CHANGED', 'The accepted total does not match the server quote.');
@@ -248,8 +252,10 @@ export function createItineraryService(pool, legacy) {
             VALUES (?, ?, ?, ?, ?, ?)`, [itemId, bookingId, item.flight_id, item.seat_number, name, item.quoted_fare_krw]);
           await c.execute('INSERT INTO booking_item_passengers (item_id, booking_id, flight_id, passenger_id) VALUES (?, ?, ?, ?)',
             [itemId, bookingId, item.flight_id, item.passenger_id]);
-          await c.execute('UPDATE seat_claims SET hold_id = NULL, expires_at = NULL, booking_item_id = ? WHERE flight_id = ? AND seat_number = ?',
-            [itemId, item.flight_id, item.seat_number]);
+          await c.execute(
+            'UPDATE seat_claims SET hold_id = NULL, expires_at = NULL, booking_item_id = ? WHERE flight_id = ? AND seat_number = ?',
+            [itemId, item.flight_id, item.seat_number],
+          );
         }
         await c.execute("UPDATE resky_holds.itinerary_holds SET status = 'confirmed' WHERE id = ?", [held.id]);
         return detail(c, user, bookingReference);
@@ -280,7 +286,10 @@ export function createItineraryService(pool, legacy) {
         await lockOwner(c, user);
         const [[booking]] = await c.execute('SELECT * FROM bookings WHERE reference = ? AND owner_id = ?', [ref, user]);
         if (!booking) reject(404, 'BOOKING_NOT_FOUND', 'Booking not found.');
-        const [[prior]] = await c.execute('SELECT * FROM booking_cancellations WHERE booking_id = ? AND request_key = ?', [booking.id, requestKey]);
+        const [[prior]] = await c.execute(
+          'SELECT * FROM booking_cancellations WHERE booking_id = ? AND request_key = ?',
+          [booking.id, requestKey],
+        );
         if (prior) {
           if (prior.request_hash !== requestHash) reject(409, 'IDEMPOTENCY_CONFLICT', 'Key was used for another cancellation.');
           return json(prior.response_json);
@@ -301,7 +310,11 @@ export function createItineraryService(pool, legacy) {
           const flight = lockedFlights.get(String(item.flight_id));
           const [[airport]] = await c.execute('SELECT time_zone FROM airports WHERE code = ?', [flight.origin]);
           if (!beforeCancellationCutoff(flight.departure_at_utc, airport.time_zone, time)) {
-            reject(409, 'CANCELLATION_CUTOFF', 'Cancellation must be before midnight at each affected departure airport on its departure date.');
+            reject(
+              409,
+              'CANCELLATION_CUTOFF',
+              'Cancellation must be before midnight at each affected departure airport on its departure date.',
+            );
           }
         }
         const cancellationId = randomUUID();

@@ -39,7 +39,9 @@ export function createApp(pool, { flightsRouter, allowedOrigins, secureCookies }
   app.post('/api/admin/flights', auth.requireCsrf, async (req, res) => res.status(201).json(await admin.create(req.body)));
   app.patch('/api/admin/flights/:flightId', auth.requireCsrf, async (req, res) => res.json(await admin.edit(req.params.flightId, req.body)));
   app.delete('/api/admin/flights/:flightId', auth.requireCsrf, async (req, res) => res.json(await admin.delete(req.params.flightId)));
-  app.post('/api/admin/flights/:flightId/cancellations', auth.requireCsrf, async (req, res) => res.json(await admin.cancel(req.params.flightId)));
+  app.post('/api/admin/flights/:flightId/cancellations', auth.requireCsrf, async (req, res) =>
+    res.json(await admin.cancel(req.params.flightId)),
+  );
   if (flightsRouter) app.use('/api/flights', flightsRouter);
   app.get('/api/flights/:flightId/seats', async (req, res) => {
     res.set('Cache-Control', 'no-store').json(await service.seats(req.params.flightId, req.auth?.user_id || null));
