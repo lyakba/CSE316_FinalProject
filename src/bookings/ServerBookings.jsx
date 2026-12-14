@@ -4,6 +4,7 @@ import { airports } from '../shared/airportData.js';
 import { bookingCategories, bookingCategory } from './bookingCategory.js';
 import ServerCancellationDialog, { cancellationPortions, money } from './ServerCancellationDialog.jsx';
 import './my-bookings.css';
+import ServerPassportDetails from './ServerPassportDetails.jsx';
 
 function localFlightTime(timestamp, airport, timeZone) {
   const zone = timeZone ?? (airport === 'NRT' ? 'Asia/Tokyo' : 'Asia/Seoul');
@@ -143,6 +144,8 @@ function BookingDetails({ reference, revision, onCancellation, onSessionExpired 
         <button type="submit" className="ghost">Cancel selected passengers</button>
       </form>
     )}
+    {!booking.parentReference && <ServerPassportDetails reference={reference}
+      onSessionExpired={onSessionExpired} />}
     {notice && <p role="alert">{notice}</p>}
   </>;
 }

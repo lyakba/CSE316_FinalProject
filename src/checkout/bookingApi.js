@@ -1,6 +1,6 @@
 import { getSession } from '../auth/authApi.js';
 
-async function bookingRequest(path, { method = 'GET', body, key, signal } = {}) {
+export async function bookingRequest(path, { method = 'GET', body, key, signal } = {}) {
   const headers = {};
   if (method !== 'GET') {
     const session = await getSession(signal);

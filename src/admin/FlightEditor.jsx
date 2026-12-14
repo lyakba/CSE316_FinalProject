@@ -13,13 +13,14 @@ const fields = [
   { key: 'fare', label: 'Fare (KRW)', type: 'number' },
 ];
 
-export default function FlightEditor({ mode, flight, onSave, onClose }) {
+export default function FlightEditor({ mode, flight, onSave, onClose, pending = false }) {
   const [errors, setErrors] = useState({});
   const creating = mode === 'create';
   const visibleFields = fields.filter(({ key }) => creating || (mode === 'fare' ? key === 'fare' : key !== 'number' && key !== 'fare'));
 
   function submit(event) {
     event.preventDefault();
+    if (pending) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const values = Object.fromEntries([...data].map(([key, value]) => [key, value.trim()]));
@@ -45,7 +46,7 @@ export default function FlightEditor({ mode, flight, onSave, onClose }) {
         {visibleFields.map(({ key, label, type }) => {
           const id = 'admin-flight-' + key;
           const attributes = {
-            id, name: key, required: true,
+            id, name: key, required: true, disabled: pending,
             defaultValue: flight?.[key] ?? '',
             'aria-invalid': Boolean(errors[key]),
             'aria-describedby': errors[key] ? id + '-error' : undefined,
@@ -71,8 +72,8 @@ export default function FlightEditor({ mode, flight, onSave, onClose }) {
         })}
       </div>
       <div className="admin-actions">
-        <button type="submit" className="action">{creating ? 'Create flight' : 'Save changes'}</button>
-        <button type="button" className="ghost" onClick={onClose}>Discard changes</button>
+        <button type="submit" className="action" disabled={pending}>{pending ? 'Saving…' : creating ? 'Create flight' : 'Save changes'}</button>
+        <button type="button" className="ghost" disabled={pending} onClick={onClose}>Discard changes</button>
       </div>
     </form>
   );
