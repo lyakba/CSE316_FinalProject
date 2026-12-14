@@ -1,10 +1,15 @@
+export const bookingCategories = ['Upcoming', 'Past', 'Cancelled'];
+
 export function bookingCategory(booking, now) {
-  if (booking.status === 'Cancelled') return 'Cancelled';
+  if (booking.status.toLowerCase() === 'cancelled') return 'Cancelled';
 
-  // Use the last flight that still has a confirmed passenger.
-  const lastActiveArrival = Math.max(...booking.segments
-    .filter(segment => segment.passengers.some(passenger => passenger.status !== 'Cancelled'))
-    .map(segment => Date.parse(segment.flight.arrivalAt)));
+  // Saved bookings include the latest arrival across confirmed seats.
+  // The development preview still derives that timestamp from its flights.
+  const lastActiveArrival = booking.segments
+    ? Math.max(...booking.segments
+      .filter(segment => segment.passengers.some(passenger => passenger.status === 'Confirmed'))
+      .map(segment => Date.parse(segment.flight.arrivalAt)))
+    : Date.parse(booking.lastActiveArrivalAt);
 
-  return lastActiveArrival <= now ? 'Past' : 'Upcoming';
+  return Number.isFinite(lastActiveArrival) && lastActiveArrival <= now ? 'Past' : 'Upcoming';
 }

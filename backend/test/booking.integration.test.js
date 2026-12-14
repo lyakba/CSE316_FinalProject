@@ -51,6 +51,7 @@ test('one-way booking transaction and concurrent seat claims',
       assert.equal(held.version, 1);
       assert.equal(new Date(held.expiresAt) - new Date(held.serverTime), 300000);
       const booking = await service.confirm(owner, purchase(held), 'purchase-key-1');
+      assert.match(booking.reference, /^RS-[0-9A-HJKMNP-TV-Z]{8}$/);
       const retry = await service.confirm(owner, purchase(held), 'purchase-key-1');
       assert.equal(retry.reference, booking.reference);
       assert.equal((await service.list(owner)).bookings[0].reference, booking.reference);

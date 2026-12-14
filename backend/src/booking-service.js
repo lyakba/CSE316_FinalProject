@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { insertBooking } from './booking-reference.js';
 import { createItineraryService } from './itinerary-service.js';
 import { itineraryInput } from './itinerary-input.js';
 
@@ -220,13 +221,11 @@ function createLegacyBookingService(pool) {
           'SELECT * FROM seat_claims WHERE flight_id = ? AND seat_number = ?', [hold.flight_id, hold.seat_number]);
         if (claim?.hold_id !== hold.id) fail(409, 'SEAT_UNAVAILABLE', 'Hold no longer owns this seat.');
         const bookingId = randomUUID();
-        const reference = 'RS-' + randomUUID().replaceAll('-', '').toUpperCase();
         const itemId = randomUUID();
-        await connection.execute(
-          `INSERT INTO bookings
-           (id, reference, owner_id, hold_id, purchase_key, request_hash, contact_email, total_paid_krw, purchased_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [bookingId, reference, ownerId, hold.id, requestKey, requestHash, purchase.contactEmail, flight.fare_krw, time]);
+        const reference = await insertBooking(connection, {
+          id: bookingId, ownerId, holdId: hold.id, requestKey, requestHash,
+          contactEmail: purchase.contactEmail, totalPaidKrw: flight.fare_krw, purchasedAt: time,
+        });
         await connection.execute(
           `INSERT INTO booking_items
            (id, booking_id, flight_id, seat_number, passenger_name, purchase_fare_krw)

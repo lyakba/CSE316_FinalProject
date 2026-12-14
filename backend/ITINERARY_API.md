@@ -61,7 +61,7 @@ HTTP 201 returns one server-issued reference and the booking detail shape:
 
 ```json
 {
-  "reference":"RS-<reference>","status":"confirmed","currency":"KRW",
+  "reference":"RS-7K4M2T9Q","status":"confirmed","currency":"KRW",
   "totalPaidKrw":760000,"refundTotalKrw":0,"contactEmail":"alice@example.test",
   "purchasedAt":"2026-12-13T01:01:00.000Z",
   "passengers":[{"id":"p1","name":"Alice"},{"id":"p2","name":"Bob"}],
@@ -76,11 +76,16 @@ HTTP 201 returns one server-issued reference and the booking detail shape:
 }
 ```
 
+New bookings use `RS-` followed by eight uppercase letters or digits. Existing
+references are still accepted by the lookup endpoints.
+
 The real response includes every segment. Times are UTC ISO timestamps; use the
 returned departure/arrival timezone names for local display. Fare and ownership
 of every seat are rechecked in one transaction. GET /api/bookings/:reference
 returns the same shape for its owner; GET /api/bookings lists summaries with
-references, status, totalPaidKrw, refundTotalKrw and purchasedAt.
+references, status, totalPaidKrw, refundTotalKrw, purchasedAt and
+lastActiveArrivalAt (the latest UTC arrival among confirmed seats, or null
+when all seats are cancelled).
 
 ## Cancel and simulate refund: POST /api/bookings/:reference/cancellations
 

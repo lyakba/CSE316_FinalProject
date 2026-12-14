@@ -422,14 +422,10 @@ function Search({ showPassengers, onChangeScreen, onBookingConfirmed, reservatio
                   <p>Flight total for {passengers} {Number(passengers) === 1 ? 'passenger' : 'passengers'}: <strong>{money(total)}</strong></p>
                 )}
                 {itineraryComplete && (
-                  <p><button type="button" className="action" disabled={checkingSession || (!previewEnabled && (trip !== 'one' || Number(passengers) !== 1))}
+                  <p><button type="button" className="action" disabled={checkingSession}
                     onClick={() => onChangeScreen('passengers')}>
                     Continue to reservation
                   </button></p>
-                )}
-                {!previewEnabled && itineraryComplete && (trip !== 'one' || Number(passengers) !== 1) && (
-                  <p>Online booking currently supports one passenger on a one-way flight.{' '}
-                    {import.meta.env.DEV && <a href="/?passengerPreview">Try other itineraries in demo mode</a>}</p>
                 )}
                 <small>Selection is temporary. No seats are reserved yet.</small>
               </section>

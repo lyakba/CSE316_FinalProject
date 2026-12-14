@@ -28,8 +28,8 @@ async function bookingRequest(path, { method = 'GET', body, key, signal } = {}) 
 export const fetchSeats = (flightId, signal) =>
   bookingRequest('flights/' + encodeURIComponent(flightId) + '/seats', { signal });
 
-export const holdSeat = (flightId, seatNumber, key, signal) =>
-  bookingRequest('holds', { method: 'POST', body: { flightId: String(flightId), seatNumber }, key, signal });
+export const holdItinerary = (itinerary, key, signal) =>
+  bookingRequest('holds', { method: 'POST', body: itinerary, key, signal });
 
 export const releaseHold = (holdId, signal) =>
   bookingRequest('holds/' + encodeURIComponent(holdId), { method: 'DELETE', signal });
@@ -41,3 +41,8 @@ export const fetchBookings = signal => bookingRequest('bookings', { signal });
 
 export const fetchBooking = (reference, signal) =>
   bookingRequest('bookings/' + encodeURIComponent(reference), { signal });
+
+export const cancelReservation = (reference, body, key, signal) =>
+  bookingRequest('bookings/' + encodeURIComponent(reference) + '/cancellations', {
+    method: 'POST', body, key, signal,
+  });
