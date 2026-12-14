@@ -7,10 +7,17 @@ import { holdItinerary, releaseHold } from './bookingApi.js';
 
 function BookingStep({ title, open, disabled, onOpen, children }) {
   const id = useId();
+  const stepButton = useRef(null);
+
+  useEffect(() => {
+    // Keep keyboard focus in the step that replaced the previous form.
+    if (open) stepButton.current?.focus();
+  }, [open]);
+
   return (
     <section className="booking-step">
       <h2>
-        <button type="button" id={id + '-heading'} aria-expanded={open} aria-controls={id}
+        <button type="button" id={id + '-heading'} ref={stepButton} aria-expanded={open} aria-controls={id}
           disabled={disabled} onClick={onOpen}>
           <span>{title}</span><span className="booking-step-arrow" aria-hidden="true" />
         </button>

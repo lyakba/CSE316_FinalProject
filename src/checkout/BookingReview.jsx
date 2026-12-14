@@ -12,6 +12,16 @@ export default function BookingReview({ flights, names, assignments, email, onBa
   const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState(null);
   const activeCheck = useRef(null);
+  const confirmationHeading = useRef(null);
+  const purchaseButton = useRef(null);
+
+  useEffect(() => {
+    if (reference) confirmationHeading.current?.focus();
+  }, [reference]);
+
+  useEffect(() => {
+    if (notice?.kind === 'retry' && !checking) purchaseButton.current?.focus();
+  }, [notice, checking]);
 
   // Leaving checkout cancels the fare check before it can create a preview booking.
   useEffect(() => () => activeCheck.current?.abort(), []);
@@ -140,16 +150,15 @@ export default function BookingReview({ flights, names, assignments, email, onBa
   return (
     <section className="booking-review" aria-labelledby="booking-review-heading">
       {!reference && <button type="button" className="ghost" onClick={onBack} disabled={checking || renewing || purchaseUnresolved}>Back to seats</button>}
-      <h3 id="booking-review-heading">
+      <h3 id="booking-review-heading" ref={confirmationHeading} tabIndex={-1}>
         {reference ? 'Simulated purchase complete' : 'Review your itinerary'}
       </h3>
-      <p>{hold ? 'Simulated payment. The server holds your selected seats for five minutes.'
-        : 'Checkout preview. No seats are held or saved to the server.'}</p>
+      {!reference && <p>{hold ? 'Simulated payment. The server holds your selected seats for five minutes.'
+        : 'Checkout preview. No seats are held or saved to the server.'}</p>}
       {reference && (
         <div role="status">
           <p><strong>Status:</strong> {hold ? 'Confirmed' : 'Confirmed in preview'}</p>
           <p><strong>{hold ? 'Booking reference:' : 'Demo reference:'}</strong> <span style={{ overflowWrap: 'anywhere' }}>{reference}</span></p>
-          <button type="button" className="action" onClick={onViewBookings}>View My Bookings</button>
         </div>
       )}
       <div className="passenger-layout">
@@ -166,7 +175,10 @@ export default function BookingReview({ flights, names, assignments, email, onBa
               </ul>
             </article>
           ))}
-          <p><strong>Booking contact email:</strong> {email}</p>
+          <p className="booking-contact"><strong>Booking contact email:</strong> {email}</p>
+          {reference && <button type="button" className="action" onClick={onViewBookings}>
+            View My Bookings
+          </button>}
         </div>
         <aside className="fare-summary">
           <h2>{reference ? 'Simulated total' : 'Estimated total'}</h2>
@@ -186,7 +198,7 @@ export default function BookingReview({ flights, names, assignments, email, onBa
               Back to flight selection
             </button>
           ) : (
-            <button type="button" className="action" onClick={simulatePurchase} disabled={checking}>
+            <button type="button" className="action" ref={purchaseButton} onClick={simulatePurchase} disabled={checking}>
               {checking ? (hold ? 'Confirming purchase…' : 'Checking current fares…') : notice?.kind === 'retry' ? 'Try again' : 'Simulate Purchase'}
             </button>
           ))}
