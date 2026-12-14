@@ -32,24 +32,49 @@ The [development preview](http://localhost:8080/?passengerPreview) uses demo acc
 
 ### Verify flight administration
 
-For the local demo, register a separate account such as `admin@example.test`.
-Promote that exact account in the local Docker database using the MySQL root
-password configured in `compose.yaml`:
+The root Docker setup creates a local demo administrator when MySQL initializes a fresh volume. The optional sample data in `010_demo_admin.sql` uses a password hash. Existing volumes and the database-only setup can use the manual steps below.
+
+1. On the [main site](http://localhost:8080/), log out of any traveler account. Choose **Login**, enter `admin@example.test` and `ReSkyAdmin2026!`, then open **Flight Administration**. Use a separate email for traveler registration.
+2. Choose **Create flight**. Use an unused flight number, a future time slot, a positive fare, and the **Boeing 737-800 · 180 seats** configuration. Enter departure and arrival times in their respective airport's local time. On the new flight's row, choose **View seats** and verify **180 of 180 seats open**. Use **Edit schedule** or **Change fare** to update the flight. An unused flight can be deleted for cleanup.
+3. To verify an admin cancellation and refund, create a dedicated ICN → NRT flight on the default outbound date, for example 21:00–23:30, with a fare of KRW 200,000. Log in as the traveler, book it together with a return flight, and note the reference. Log back in as the admin and choose **Cancel flight** on the dedicated flight's row. In the traveler's **My Bookings**, confirm the outbound is cancelled, the return seat is still confirmed, and the refund is KRW 200,000 per affected passenger. Booking history prevents deletion of the flight.
+
+Use the normal site URL for this walkthrough so the results are saved to MySQL.
+
+### Set up a separate administrator manually
+
+Use these steps with the root Compose project if you already have a database or want a second administrator. For the database-only project, run the command from `backend`, replace the service name `db` with `mysql`, and use the root password from your local configuration.
+
+1. On the [main site](http://localhost:8080/), choose **Register** and create a separate account with the email `local-admin@example.test` and a password of your choice. Keep the original traveler account for booking tests.
+2. With Docker running, open a second terminal in the project root and connect to MySQL:
+
+   ```sh
+   docker compose exec db mysql -u root -p resky
+   ```
+
+   At the password prompt, enter `resky_demo_root`, the default in the root `compose.yaml`. If you changed the root password when setting up this volume, use the existing password instead. At the `mysql>` prompt, run:
+
+   ```sql
+   UPDATE users SET role = 'admin' WHERE email = 'local-admin@example.test';
+   SELECT email, role FROM users WHERE email = 'local-admin@example.test';
+   exit;
+   ```
+
+   The `SELECT` should return one row with role `admin`. If it returns no rows, register the account on this Docker instance first.
+3. In Chrome, log out of the traveler account if needed, then log in with `local-admin@example.test` and the password you chose during registration. Choose **Flight Administration** in the top navigation. The link is hidden for traveler accounts.
+
+## Run automated tests
+
+Use Docker Desktop and Node.js 22.12 or later. Run these commands from the project root in a new terminal:
 
 ```sh
-docker compose exec db mysql -u root -p resky
+npm ci
+npm --prefix backend ci
+npm test
+npm run build
+npm --prefix backend run test:integration
 ```
 
-```sql
-UPDATE users SET role = 'admin' WHERE email = 'admin@example.test';
-exit;
-```
-
-Log in again as that account and open **Flight Administration**. Create a future
-flight in an unused time slot, then view its 180 seats. Use **Edit schedule** or
-**Change fare** to update the flight. Use a test booking to verify that cancelling
-a flight refunds only its affected seats at the original fare. A flight with any
-booking history stays in the inventory and cannot be deleted.
+The default test run skips the three MySQL integration suites. The last command runs all three against a separate, temporary MySQL instance on `127.0.0.1:13317` and cleans up its test DB afterward. Keep that port free. The integration suite does not use the demo app's database. No `backend/.env` is needed for these tests. The frontend bundle is written to `dist/`.
 
 ## Existing Docker databases
 
@@ -146,4 +171,4 @@ all passengers and both flights together for a round-trip hold. See the
 
 Use Node.js 20.19+ or 22.12+. Run `npm ci` in the root and in `backend`. Configure MySQL and the backend using the [backend setup guide](backend/SETUP.md). Start `npm run dev` in each directory in separate terminals and open the URL printed by Vite.
 
-Run `npm test` in the root for the JavaScript tests and `npm run build` for the frontend bundle.
+See **Run automated tests** above for the JavaScript tests, frontend build, and MySQL integration tests.

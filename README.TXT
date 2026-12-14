@@ -19,6 +19,19 @@ Bookings to view the saved reservation, enter sample passport details, or test
 a cancellation. README.md includes the complete two-passenger walkthrough
 and instructions for setting up a local administrator account.
 
+Administrator login for a fresh local Docker demo
+  Email:    admin@example.test
+  Password: ReSkyAdmin2026!
+
+Choose Login, sign in with the credentials above, then select Flight
+Administration. The first startup creates this account automatically.
+For an existing database, follow "Set up a separate administrator manually"
+in README.md. For traveler tests, register using a different email.
+
+For unit tests, the frontend build, and isolated MySQL integration tests, follow
+"Run automated tests" in README.md. Those commands require local Node.js 22.12+
+and Docker Desktop. The application itself can be run using Docker alone.
+
 Stop the app with Ctrl+C. Restart with the same command to keep the existing
 database. See README.md if port 8080 is in use or you need to migrate an
 existing database. Keep the Docker volume when upgrading.
