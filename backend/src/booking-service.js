@@ -110,12 +110,14 @@ function createLegacyBookingService(pool) {
       'SELECT * FROM bookings WHERE reference = ? AND owner_id = ?', [reference, ownerId]);
     if (!booking) fail(404, 'BOOKING_NOT_FOUND', 'Booking not found.');
     const [items] = await connection.execute(
-      `SELECT i.id, i.flight_id AS flightId, f.flight_number AS flightNumber,
-        f.origin, f.destination, f.departure_at_utc AS departureAt,
+      `SELECT i.id, i.flight_id AS flightId, COALESCE(saved.flight_number, f.flight_number) AS flightNumber,
+        COALESCE(saved.origin, f.origin) AS origin, COALESCE(saved.destination, f.destination) AS destination,
+        COALESCE(saved.departure_at_utc, f.departure_at_utc) AS departureAt,
         i.seat_number AS seatNumber, i.passenger_name AS passengerName,
         i.purchase_fare_krw AS purchaseFareKrw, i.status
        FROM booking_items i JOIN flights f ON f.id = i.flight_id
-       WHERE i.booking_id = ? ORDER BY f.departure_at_utc, i.id`, [booking.id]);
+       LEFT JOIN booking_flight_snapshots saved ON saved.item_id = i.id
+       WHERE i.booking_id = ? ORDER BY departureAt, i.id`, [booking.id]);
     return {
       reference: booking.reference, status: booking.status, contactEmail: booking.contact_email,
       currency: 'KRW', totalPaidKrw: booking.total_paid_krw, purchasedAt: iso(booking.purchased_at),

@@ -481,7 +481,6 @@ function App() {
     getSession(signal).then(({ user }) => {
       if (request.signal.aborted || !user) return;
       setUserRole(user.role);
-      if (user.role === 'admin') setAdminPreview(createAdminPreview());
       if (initial.destination === 'reservation-link') {
         setReservationNotice('Select your flights to start a reservation.');
       }
@@ -545,7 +544,7 @@ function App() {
   function completeLogin(role) {
     setRegisteredEmail('');
     setUserRole(role);
-    if (role === 'admin') setAdminPreview(createAdminPreview());
+    if (previewEnabled && role === 'admin') setAdminPreview(createAdminPreview());
     // A direct link has no in-memory flight selection to resume.
     if (destination === 'reservation-link') {
       setReservationNotice('Select your flights to start a reservation.');
@@ -670,7 +669,8 @@ function App() {
           demoLogin={demoLogin} onLoginSuccess={completeLogin} onRegistrationSuccess={completeRegistration}
           registeredEmail={registeredEmail} checkingSession={checkingSession} />
       )}
-      {showingAdmin && <FlightAdministration state={adminPreview} setState={setAdminPreview} />}
+      {showingAdmin && <FlightAdministration state={adminPreview} setState={setAdminPreview}
+        server={!previewEnabled} onSessionExpired={() => resumeAfterSessionExpiry('admin')} />}
       {screen === 'bookings' && !previewEnabled && <ServerBookings onSearch={() => showScreen('search')}
         onSessionExpired={() => resumeAfterSessionExpiry('bookings')} />}
       {screen === 'bookings' && previewEnabled && (

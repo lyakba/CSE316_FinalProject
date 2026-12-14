@@ -40,5 +40,6 @@ main:has(.passenger-page) .title, .layout:has(.passenger-page) > .side { display
 .booking-step > [role="region"] { padding: clamp(12px, 2vw, 20px); }
 .booking-step .passenger-form { border: 0; padding: 0; }
 .booking-review h3 { font-size: 1.35rem; font-weight: 700; margin-top: 12px; }
+.booking-contact { overflow-wrap: anywhere; }
 .booking-accordion > .passenger-layout > .fare-summary { margin-top: 12px; }
 .booking-accordion > .passenger-layout > .fare-summary .leg-card strong { font-size: 1rem; }
