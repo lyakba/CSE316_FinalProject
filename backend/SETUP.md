@@ -73,11 +73,13 @@ Port 3306 inside Docker is mapped to port 3307 on your computer.
 On its first startup with an empty volume, MySQL imports:
 1. database/001_initial.sql
 2. database/002_more_sample_flights.sql
+3. Migrations `004` through `009`, in order
 
 Expected initial data: 15 flights and 2700 flight-seat records.
 
 SQL imports and account initialization do not rerun on an existing
-database volume. Changing .env does not change existing database passwords.
+database volume. Follow [the existing database migration guide](../README.md#existing-docker-databases)
+to apply missing migrations. Changing `.env` does not change existing database passwords.
 
 ## 4. Copy your Docker database's public key
 

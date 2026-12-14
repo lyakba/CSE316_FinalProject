@@ -90,17 +90,21 @@ export function createItineraryService(pool, legacy) {
   async function loadItems(c, bookingId, cancellationId = null) {
     const [items] = await c.execute(
       `SELECT i.*, COALESCE(p.passenger_id, i.id) AS passenger_id,
-        p.item_id AS grouped_item, f.flight_number, f.origin, f.destination,
-        f.departure_at_utc, f.arrival_at_utc,
+        p.item_id AS grouped_item, COALESCE(saved.flight_number, f.flight_number) AS flight_number,
+        COALESCE(saved.origin, f.origin) AS origin, COALESCE(saved.destination, f.destination) AS destination,
+        COALESCE(saved.departure_at_utc, f.departure_at_utc) AS departure_at_utc,
+        COALESCE(saved.arrival_at_utc, f.arrival_at_utc) AS arrival_at_utc,
         o.time_zone AS origin_time_zone, d.time_zone AS destination_time_zone,
         COALESCE(r.amount_krw, 0) AS refund_krw
        FROM booking_items i
        JOIN flights f ON f.id = i.flight_id
-       JOIN airports o ON o.code = f.origin JOIN airports d ON d.code = f.destination
+       LEFT JOIN booking_flight_snapshots saved ON saved.item_id = i.id
+       JOIN airports o ON o.code = COALESCE(saved.origin, f.origin)
+       JOIN airports d ON d.code = COALESCE(saved.destination, f.destination)
        LEFT JOIN booking_item_passengers p ON p.item_id = i.id
        LEFT JOIN booking_refunds r ON r.item_id = i.id
        WHERE i.booking_id = ? AND (? IS NULL OR r.cancellation_id = ?)
-       ORDER BY f.departure_at_utc, i.flight_id, passenger_id`, [bookingId, cancellationId, cancellationId]);
+       ORDER BY departure_at_utc, i.flight_id, passenger_id`, [bookingId, cancellationId, cancellationId]);
     return items;
   }
   const state = items => items.every(i => i.status === 'cancelled') ? 'cancelled'

@@ -18,6 +18,8 @@ services:
       - ./database/005_sessions.sql:/docker-entrypoint-initdb.d/005_sessions.sql:ro
       - ./database/006_itinerary_holds.sql:/docker-entrypoint-initdb.d/006_itinerary_holds.sql:ro
       - ./database/007_cancellations.sql:/docker-entrypoint-initdb.d/007_cancellations.sql:ro
+      - ./database/008_passports_admin.sql:/docker-entrypoint-initdb.d/008_passports_admin.sql:ro
+      - ./database/009_booking_flight_snapshots.sql:/docker-entrypoint-initdb.d/009_booking_flight_snapshots.sql:ro
     healthcheck:
       test:
         - CMD-SHELL
